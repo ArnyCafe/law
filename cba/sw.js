@@ -1,5 +1,5 @@
 /* 團體協約法典離線快取：首次開啟後即可離線使用；有網路時背景更新 */
-const CACHE = 'cba-codex-v1';
+const CACHE = 'cba-codex-v2';
 const ASSETS = ['./', 'index.html', '../app.css', '../app.js', 'cba-data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

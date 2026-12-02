@@ -22,6 +22,7 @@
 | 編按 | 主管機關改制（勞委會→勞動部、人事行政局→人事行政總處）、第 6 條第 5 項增訂、施行日期等，依全國法規資料庫沿革以小字標於條文上方，也可點選隱藏 |
 | 新舊條文對照 | 19 年制定、97 年全文修正（31→34 條，附新舊條次對應）、103 年修正第 6 條、104 年修正第 5 條 |
 | 判解函釋 | 最高法院、最高行政法院判決，不當勞動行為裁決，勞動部函釋，依條號歸類；要旨均為判決原文摘錄並附原文連結 |
+| 協約範本 | 勞動部《簽訂團體協約參考手冊》附錄一「團體協約參考條文」全 62 條（債務篇、規範篇）及解說：可依本法條號篩選、搜尋、一鍵複製條文、每條加個人註記；條文卡片上的「範本」標籤可直接跳到相關範本條款 |
 
 以下說明兩部法典共通的功能。
 
@@ -91,6 +92,7 @@ python3 tools/build_data.py
 
 ```bash
 python3 -I tools/build_cba_cases.py   # 由 data/cba/raw/fetched.json 逐字擷取判決要旨 → data/cba/curated/cases.json
+python3 -I tools/parse_template.py    # 由 data/cba/raw/template_lines.json（勞動部參考手冊附錄一，含每行位置）→ data/cba/curated/template.json
 python3 -I tools/build_cba.py         # → cba/cba-data.js
 python3 tools/make_icons.py cba       # 圖示
 python3 -I tools/build_artifact.py    # Artifact 版 dist/artifact.html、dist/cba-artifact.html

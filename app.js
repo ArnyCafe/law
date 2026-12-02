@@ -114,13 +114,20 @@
   const TYPE_NAME = { J: '大法官解釋', S: '判決', W: '裁決', A: '函釋', O: '其他' };
   const TYPES = ['J', 'S', 'W', 'A', 'O'];
   const oldLabel = (nos) => `原第${nos.map(shortLabel).join('、')}條`;
+  // 團體協約參考條文（範本）
+  const TPL = D.template || null;
+  const TPL_CL = [];
+  if (TPL) TPL.parts.forEach((pt) => pt.chapters.forEach((ch) => ch.clauses.forEach((cl) => TPL_CL.push(Object.assign(cl, { part: pt.name, chapter: ch.name, n: TPL_CL.length + 1 })))));
+  const tplFor = (no) => TPL_CL.filter((c) => (c.arts || []).includes(no));
+  const tplText = (cl) => `第○條（${cl.title}）\n` + cl.body.map((x) => x.t).join('\n');
+
   function allCases() { return [...BUILTIN_CASES, ...Store.get('ucases', [])]; }
   function casesFor(no) { return allCases().filter((c) => (c.arts || []).includes(no)); }
 
   /* ------------------------------------------------------------------ *
    * settings
    * ------------------------------------------------------------------ */
-  const DEFAULTS = { showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true, annTap: 'both', refTap: APP.refTap, refAll: false };
+  const DEFAULTS = { showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true, annTap: 'both', refTap: APP.refTap, refAll: false, tplExpl: false };
   let S = {};
   function loadSettings() { S = Object.assign({}, DEFAULTS, Store.get('settings', {})); applySettings(); }
   function saveSettings() { Store.set('settings', S); applySettings(); }
@@ -447,6 +454,8 @@
     const cs = casesFor(a.no);
     const NB = { J: ['釋', 'b-j'], S: ['判', ''], W: ['裁', 'b-w'], A: ['函', ''], O: ['其他', ''] };
     TYPES.forEach((t) => { const n = cs.filter((c) => c.type === t).length; if (n) b.push(`<span class="badge clickable ${NB[t][1]}" data-tab="cases" data-f="${t}">${NB[t][0]} ${n}</span>`); });
+    const nt = tplFor(a.no).length;
+    if (nt) b.push(`<span class="badge clickable b-tpl" data-tplart="${a.no}" title="勞動部團體協約參考條文">範本 ${nt}</span>`);
     const f = APP.flags[a.no];
     if (f && f.badge) b.push(`<span class="badge ${f.cls || 'b-warn'}">${esc(f.badge)}</span>`);
     return b.join('');
@@ -1377,6 +1386,7 @@
     if (v === 'amend') renderAmend();
     if (v === 'cases') renderCasesView();
     if (v === 'mine') renderMine();
+    if (v === 'tpl') renderTpl();
     if (v === 'law') AnnLayout.queue();
     if (v !== 'law' && v !== 'search') $('#main').scrollTop = 0;
     if (push && v !== 'search') history.replaceState(null, '', v === 'law' ? location.pathname + location.search : '#' + v);
@@ -1509,6 +1519,108 @@
     draw();
   }
 
+  /* ---------- 團體協約參考條文（範本） ---------- */
+  let tplArt = '', tplQuery = '';
+  const tplLink = (t) => esc(t).replace(/團體協約法第(\d+)條/g, (m, n) => (ART.has(n) ? `<a class="xref" data-go="${n}">${m}</a>` : m));
+  function tplClauseEl(cl, q) {
+    const note = Store.get('tnote:' + cl.id, '');
+    const hl = (t) => (q ? renderLineHTML(t, { hits: findHits(t, q) }) : tplLink(t));
+    const el = h(`<article class="tpl-cl" id="tpl-${cl.id}" data-tpl="${cl.id}">
+      <div class="tpl-h">
+        <span class="tpl-no">範本 ${cl.n}</span>
+        <span class="tpl-title">第○條（${esc(cl.title)}）</span>
+        <span class="tpl-arts">${(cl.arts || []).map((n) => `<button data-go="${n}" title="${label(n)}">§${shortLabel(n)}</button>`).join('')}</span>
+      </div>
+      <div class="tpl-body">${cl.body.map((x) => `<p class="${x.li ? 'li' : ''}">${hl(x.t)}</p>`).join('')}</div>
+      ${note ? `<div class="case-note">✎ ${esc(note)}</div>` : ''}
+      <details class="tpl-ex" ${S.tplExpl || (q && cl.expl.join('').toLowerCase().includes(q.toLowerCase())) ? 'open' : ''}><summary>解說</summary>${cl.expl.map((t) => `<p>${hl(t)}</p>`).join('')}</details>
+      <div class="case-foot"><span>${esc(cl.part)}・${esc(cl.chapter)}</span>
+        <button class="linkish" data-tact="copy">複製條文</button>
+        <button class="linkish" data-tact="note">${note ? '編輯' : '加'}個人註記</button></div>
+    </article>`);
+    return el;
+  }
+  function renderTpl() {
+    const v = $('#view-tpl');
+    if (!v || !TPL) return;
+    const arts = sortNos(TPL_CL.flatMap((c) => c.arts || []));
+    v.innerHTML = `<div class="page-h"><h2>${esc(TPL.title)}</h2><span class="muted">勞動部範本・${TPL_CL.length} 條・附解說</span></div>
+      <div class="tpl-src muted">出處：<a href="${esc(TPL.url)}" target="_blank" rel="noopener">${esc(TPL.source)}</a>（<a href="${esc(TPL.pdf)}" target="_blank" rel="noopener">PDF ↗</a>）。另參：<a href="${esc(TPL.related.url)}" target="_blank" rel="noopener">${esc(TPL.related.name)} ↗</a></div>
+      <div class="void-note info tpl-note">編按：${esc(TPL.note)}</div>
+      <div class="row tpl-ctrl">
+        <div class="field" style="flex:1;min-width:200px;margin:0"><input type="search" id="tplQ" placeholder="在範本中搜尋（條文與解說）" value="${esc(tplQuery)}"></div>
+        <span class="seg" data-k="tplExpl"><button data-v="false" class="${S.tplExpl ? '' : 'on'}">收合解說</button><button data-v="true" class="${S.tplExpl ? 'on' : ''}">展開解說</button></span>
+      </div>
+      <div class="chips tpl-arts-f"><span class="muted">依本法條文篩選</span><button class="chip ${tplArt ? '' : 'on'}" data-a="">全部</button>${arts.map((n) => `<button class="chip ${tplArt === n ? 'on' : ''}" data-a="${n}" title="團體協約法${label(n)}">§${shortLabel(n)}</button>`).join('')}</div>
+      <nav class="tpl-toc"></nav><div class="tpl-list"></div>`;
+    const draw = () => {
+      const q = tplQuery.trim();
+      const box = $('.tpl-list', v), toc = $('.tpl-toc', v);
+      box.innerHTML = ''; toc.innerHTML = '';
+      if (!tplArt && !q) {
+        const intro = h(`<details class="tpl-intro"><summary>前言（範本說明）</summary>${TPL.intro.map((t) => `<p>${tplLink(t)}</p>`).join('')}</details>`);
+        box.append(intro);
+      }
+      let shown = 0;
+      TPL.parts.forEach((pt) => {
+        const ph = h(`<h3 class="tpl-part">${esc(pt.name)}</h3>`);
+        let partShown = 0;
+        const frag = document.createDocumentFragment();
+        pt.chapters.forEach((ch, ci) => {
+          const cls = ch.clauses.filter((c) => (!tplArt || (c.arts || []).includes(tplArt)) && (!q || [c.title, ...c.body.map((x) => x.t), ...c.expl].join('').toLowerCase().includes(q.toLowerCase())));
+          if (!cls.length) return;
+          const pn = pt.name.replace(/^團體協約之|篇$/g, '');
+          const cid = 'tplch-' + pn + ci;
+          frag.append(h(`<div class="chapter-title tpl-ch" id="${cid}">${esc(ch.name)}</div>`));
+          if (!tplArt && !q && ch.intro.length) frag.append(h(`<details class="tpl-intro"><summary>本章說明</summary>${ch.intro.map((t) => `<p>${tplLink(t)}</p>`).join('')}</details>`));
+          cls.forEach((c) => frag.append(tplClauseEl(c, q)));
+          toc.append(h(`<button class="chip" data-tch="${cid}">${esc(pn)}篇・${esc(ch.name)}（${cls.length}）</button>`));
+          partShown += cls.length; shown += cls.length;
+        });
+        if (partShown) box.append(ph, frag);
+      });
+      if (!shown) box.append(h(`<div class="empty">沒有符合的範本條款</div>`));
+    };
+    $('#tplQ', v).oninput = debounce((e) => { tplQuery = e.target.value; draw(); }, 200);
+    v.querySelector('.tpl-arts-f').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; tplArt = b.dataset.a; $$('.tpl-arts-f .chip', v).forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+    v.querySelector('.seg[data-k=tplExpl]').onclick = (e) => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      S.tplExpl = b.dataset.v === 'true'; saveSettings();
+      $$('.seg[data-k=tplExpl] button', v).forEach((x) => x.classList.toggle('on', x === b));
+      $$('.tpl-ex', v).forEach((d) => (d.open = S.tplExpl));
+    };
+    v.querySelector('.tpl-toc').onclick = (e) => { const b = e.target.closest('[data-tch]'); if (b) document.getElementById(b.dataset.tch).scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    draw();
+  }
+  function goTpl(id, art) {
+    if (art !== undefined) { tplArt = art; tplQuery = ''; }
+    showView('tpl');
+    if (id) {
+      const el = document.getElementById('tpl-' + id);
+      if (el) { el.scrollIntoView({ block: 'start' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    }
+  }
+  function tplAction(cl, act, el) {
+    if (act === 'copy') {
+      const txt = tplText(cl);
+      const done = () => toast('已複製條文，可貼到你的協約草案');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => fallback());
+      else fallback();
+      function fallback() {
+        const ta = h(`<textarea style="position:fixed;opacity:0"></textarea>`); ta.value = txt; document.body.append(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { toast('無法複製，請手動選取文字'); }
+        ta.remove();
+      }
+    }
+    if (act === 'note') {
+      const body = h(`<div><p class="muted" style="margin-top:0">範本 ${cl.n}　第○條（${esc(cl.title)}）</p><div class="field"><textarea name="n" placeholder="例如：我方草案寫法、對方回應、協商紀錄…">${esc(Store.get('tnote:' + cl.id, ''))}</textarea></div></div>`);
+      openDialog('範本條款個人註記', body, [{ text: '取消', fn: () => {} }, { text: '儲存', cls: 'primary', fn: () => {
+        Store.set('tnote:' + cl.id, body.querySelector('textarea').value.trim());
+        const nu = tplClauseEl(cl, tplQuery.trim()); el.replaceWith(nu);
+      } }]);
+    }
+  }
+
   /* ---------- my notes view ---------- */
   function renderMine() {
     const v = $('#view-mine');
@@ -1533,6 +1645,12 @@
       if (Store.get('doodle:' + a.no)) parts.push(`<span class="muted">🖍 條文上有塗鴉 ${Store.get('doodle:' + a.no).length} 筆</span>`);
       v.append(resultItem(a.no, parts.join('<br>'), true));
     });
+    if (TPL) {
+      const tn = TPL_CL.filter((c) => Store.get('tnote:' + c.id));
+      sec('團體協約範本註記');
+      if (!tn.length) v.append(h(`<p class="muted">在「協約範本」頁任一條款按「加個人註記」。</p>`));
+      tn.forEach((c) => v.append(h(`<div class="result" data-tplgo="${c.id}"><div class="r-h">範本 ${c.n}　第○條（${esc(c.title)}）</div><div class="r-t">${esc(Store.get('tnote:' + c.id))}</div></div>`)));
+    }
     sec('自訂判決／函釋');
     if (!ucases.length) v.append(h(`<p class="muted">在任一條文的「判解函釋」分頁或「判解函釋」頁面按「新增」。</p>`));
     ucases.forEach((c) => v.append(caseCard(c, { showArts: true })));
@@ -1577,13 +1695,20 @@
       const i = t.toLowerCase().indexOf(q.toLowerCase());
       if (i >= 0) rc.push({ c, html: snip(t, i, 50) });
     });
-    v.innerHTML = `<div class="page-h"><h2>搜尋「${esc(q)}」</h2><span class="muted">條文 ${ra.length}・註記 ${rn.length}・判解函釋 ${rc.length}</span></div>`;
+    const rt = [];
+    TPL_CL.forEach((c) => {
+      const t = [c.title, ...c.body.map((x) => x.t), ...c.expl, Store.get('tnote:' + c.id, '')].join('　');
+      const i = t.toLowerCase().indexOf(q.toLowerCase());
+      if (i >= 0) rt.push({ c, html: snip(t, i, 50) });
+    });
+    v.innerHTML = `<div class="page-h"><h2>搜尋「${esc(q)}」</h2><span class="muted">條文 ${ra.length}・註記 ${rn.length}・判解函釋 ${rc.length}${TPL ? `・範本 ${rt.length}` : ''}</span></div>`;
     if (no) v.append(h(`<div class="result" data-go="${no}" style="border-color:var(--accent-2)"><div class="r-h">跳至條號</div><div class="r-t"><b>${label(no)}</b>　${esc(artText(ART.get(no)).slice(0, 60))}…</div></div>`));
     const sec = (t) => v.appendChild(h(`<h3 style="margin:16px 0 8px;font-size:15px;color:var(--ink-2)">${t}</h3>`));
     if (ra.length) { sec('條文'); ra.forEach((r) => { const el = h(`<div class="result" data-go="${r.no}" data-hit="${esc(q)}"><div class="r-h">${label(r.no)}${r.n > 1 ? `（${r.n} 處）` : ''}</div><div class="r-t">${r.html}</div></div>`); v.append(el); }); }
     if (rn.length) { sec('我的註記'); rn.forEach((r) => v.append(h(`<div class="result" data-go="${r.no}" data-tab="note"><div class="r-h">${label(r.no)}・註記</div><div class="r-t">${r.html}</div></div>`))); }
     if (rc.length) { sec('判解函釋'); rc.forEach((r) => v.append(h(`<div class="result" data-go="${(r.c.arts || [])[0] || ''}" data-tab="cases"><div class="r-h">${TYPE_NAME[r.c.type]}・${esc(r.c.title)}　${(r.c.arts || []).map(label).join('、')}</div><div class="r-t">${r.html}</div></div>`))); }
-    if (!ra.length && !rn.length && !rc.length && !no) v.append(h(`<div class="empty">找不到「${esc(q)}」</div>`));
+    if (rt.length) { sec('團體協約範本'); rt.forEach((r) => v.append(h(`<div class="result" data-tplgo="${r.c.id}"><div class="r-h">範本 ${r.c.n}　第○條（${esc(r.c.title)}）</div><div class="r-t">${r.html}</div></div>`))); }
+    if (!ra.length && !rn.length && !rc.length && !rt.length && !no) v.append(h(`<div class="empty">找不到「${esc(q)}」</div>`));
   }
 
   /* ------------------------------------------------------------------ *
@@ -1704,6 +1829,7 @@
     if (curView === 'amend') renderAmend();
     if (curView === 'cases') renderCasesView();
     if (curView === 'mine') renderMine();
+    if (curView === 'tpl') renderTpl();
     void main;
   }
 
@@ -1845,6 +1971,12 @@
 
     document.addEventListener('click', (e) => {
       const t = e.target;
+      const tg = t.closest('[data-tplgo]');
+      if (tg) { if (tg.closest('#view-search')) $('#search').value = ''; goTpl(tg.dataset.tplgo, ''); return; }
+      const ta = t.closest('.badge[data-tplart]');
+      if (ta) { goTpl(null, ta.dataset.tplart); return; }
+      const tb = t.closest('[data-tact]');
+      if (tb) { const el = tb.closest('.tpl-cl'); const cl = TPL_CL.find((c) => c.id === el.dataset.tpl); if (cl) tplAction(cl, tb.dataset.tact, el); return; }
       // navigation
       const go = t.closest('[data-go]');
       if (go && !t.closest('.toc') && go.dataset.go) {
@@ -1919,7 +2051,8 @@
 
   function route() {
     const hs = decodeURIComponent(location.hash.slice(1));
-    if (['amend', 'cases', 'mine'].includes(hs)) showView(hs, false);
+    if (['amend', 'cases', 'mine'].includes(hs) || (hs === 'tpl' && TPL)) showView(hs, false);
+    else if (/^tpl-t\d+$/.test(hs) && TPL) goTpl(hs.slice(4));
     else if (/^a/.test(hs) && ART.has(hs.slice(1))) goArticle(hs.slice(1));
   }
 

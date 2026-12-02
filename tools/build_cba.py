@@ -6,6 +6,7 @@ Inputs
   data/cba/raw/refs.json        texts of related laws (工會法、勞資爭議處理法、勞基法、民法 — LawAll pages)
   data/cba/curated/annot.json   97年全文修正條次對應、詞句連結、相關法條、內建編按
   data/cba/curated/cases.json   判決、裁決、函釋（tools/build_cba_cases.py）
+  data/cba/curated/template.json 勞動部團體協約參考條文（tools/parse_template.py）
 
 Output
   cba/cba-data.js               window.LSA_DATA = {...}  (same shape as data/lsa-data.js + app/refLaws/links/related)
@@ -119,6 +120,23 @@ for c in cases:
     for n in c['arts']:
         assert n in ART, ('case article', c['id'], n)
 
+# 團體協約參考條文（勞動部範本，tools/parse_template.py）
+template = None
+if os.path.exists(R('data/cba/curated/template.json')):
+    template = L('data/cba/curated/template.json')
+    manual = ann.get('templateArts', {})
+    seen = set()
+    for part in template['parts']:
+        for ch in part['chapters']:
+            for cl in ch['clauses']:
+                seen.add(cl['title'])
+                txt = ''.join(x['t'] for x in cl['body']) + ''.join(cl['expl'])
+                nos = set(re.findall(r'團體協約法第(\d+)條', txt)) | set(manual.get(cl['title'], []))
+                nos = {n for n in nos if n in ART}
+                cl['arts'] = sorted(nos, key=key_no)
+    missing = set(manual) - seen - {'_doc'}
+    assert not missing, ('templateArts titles not found', missing)
+
 data = {
     'meta': {
         'name': meta['name'], 'en': meta['en'], 'pcode': meta['pcode'],
@@ -142,6 +160,7 @@ data = {
     'refLaws': refs,
     'links': links,
     'related': ann['related'],
+    'template': template,
 }
 
 out = R('cba/cba-data.js')
