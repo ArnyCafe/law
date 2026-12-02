@@ -478,6 +478,9 @@
     panel.append(ta, h(`<div class="row" style="margin-top:8px;justify-content:space-between"></div>`));
     const row = panel.lastChild;
     row.append(status);
+    const dz = h(`<button class="btn small" title="遮蔽註記中的姓名、身分證字號、電話、地址等">去識別化</button>`);
+    dz.onclick = () => { if (!ta.value.trim()) { toast('註記是空的'); return; } Deid.open(ta.value, (v) => { ta.value = v; ta.dispatchEvent(new Event('input')); }); };
+    row.append(dz);
     if (hl.length) {
       const b = h(`<button class="btn small">清除本條全部螢光（${hl.length}）</button>`);
       b.onclick = async () => { if (await ask('確定清除本條所有螢光標記？', '清除')) { Store.del(kk('hl', no)); refreshArticle(no); } };
@@ -1574,7 +1577,17 @@
   const notedNos = (law) => law.articles.map((a) => a.no).filter((no) => hasMine(no, law.id));
 
   /* ---------- notes → Markdown (all laws; their data is loaded by the 我的筆記 view) ---------- */
-  function notesMarkdown() {
+  // deid: mask personal data in notes, annotations and user-added cases (the statutes stay as they are)
+  function notesMarkdown(deid) {
+    if (deid) {
+      const seen = [];
+      notesMarkdown.u = (t) => { seen.push(t); return t; };
+      notesMarkdown();
+      const ctx = Deid.context(seen.join('\n'));
+      notesMarkdown.u = (t) => Deid.apply(t, ctx);
+      try { return notesMarkdown().replace('# 六法全書 筆記整理', '# 六法全書 筆記整理（已去識別化）'); } finally { notesMarkdown.u = null; }
+    }
+    const u = notesMarkdown.u || ((t) => t);
     const ids = lawsWithData().filter((id) => self.LAWS && self.LAWS[id]);
     const out = ['# 六法全書 筆記整理', '', `匯出日期：${new Date().toLocaleDateString('zh-TW')}　法規資料：全國法規資料庫 ${CAT.updated.split(' ')[0]} 版`, ''];
     let any = false;
@@ -1598,11 +1611,11 @@
         const hl = Store.get(kk('hl', no, id), []);
         if (hl.length) out.push('**螢光標記**：' + hl.map((r) => `「${(a.lines[r.l] || { t: '' }).t.slice(r.s, r.e)}」`).join('、'), '');
         const anns = Store.get(kk('ann', no, id), []);
-        if (anns.length) { out.push('**條文註記**：'); anns.forEach((x) => out.push(`- 「${annQuote(no, x, law)}」：${x.t}`)); out.push(''); }
+        if (anns.length) { out.push('**條文註記**：'); anns.forEach((x) => out.push(`- 「${annQuote(no, x, law)}」：${u(x.t)}`)); out.push(''); }
         const note = Store.get(kk('note', no, id));
-        if (note) out.push('**註記**：', '', note.trim(), '');
+        if (note) out.push('**註記**：', '', u(note.trim()), '');
         const cn = cs.filter((c) => (c.arts || []).includes(no) && Store.get('cnote:' + c.id));
-        if (cn.length) { out.push('**判解函釋筆記**：'); cn.forEach((c) => out.push(`- ${c.title}：${Store.get('cnote:' + c.id)}`)); out.push(''); }
+        if (cn.length) { out.push('**判解函釋筆記**：'); cn.forEach((c) => out.push(`- ${c.title}：${u(Store.get('cnote:' + c.id))}`)); out.push(''); }
         const extra = [Store.get(kk('ink', no, id)) && '手寫筆記', Store.get(kk('doodle', no, id)) && '條文塗鴉'].filter(Boolean);
         if (extra.length) out.push(`*（另有${extra.join('、')}，請在 App 中查看）*`, '');
       });
@@ -1610,21 +1623,165 @@
         out.push(`### 自訂判決／函釋（${law.short}）`, '');
         uc.forEach((c) => {
           out.push(`#### ${TYPE_NAME[c.type] || '其他'}｜${c.title}${c.date ? `（${c.date}）` : ''}`, '');
-          if (c.topic) out.push(`**爭點**：${c.topic}`, '');
-          if (c.summary) out.push(c.summary, '');
+          if (c.topic) out.push(`**爭點**：${u(c.topic)}`, '');
+          if (c.summary) out.push(u(c.summary), '');
           out.push(`相關條文：${(c.arts || []).map((n) => law.short + label(n)).join('、')}`, '');
-          if (Store.get('cnote:' + c.id)) out.push(`**個人註記**：${Store.get('cnote:' + c.id)}`, '');
+          if (Store.get('cnote:' + c.id)) out.push(`**個人註記**：${u(Store.get('cnote:' + c.id))}`, '');
         });
       }
     });
     if (!any) out.push('（尚無書籤或筆記）');
     return out.join('\n');
   }
+  const deidExport = () => !!Store.get('deidExport', false);
   function exportNotesMd() {
     const d = new Date();
-    const name = `六法全書筆記-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.md`;
-    saveFile(name, notesMarkdown(), 'text/markdown', '可貼到「備忘錄」、Notion、Word 或任何 Markdown 編輯器。');
+    const name = `六法全書筆記${deidExport() ? '（去識別化）' : ''}-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.md`;
+    saveFile(name, notesMarkdown(deidExport()), 'text/markdown', '可貼到「備忘錄」、Notion、Word 或任何 Markdown 編輯器。');
   }
+
+  /* ------------------------------------------------------------------ *
+   * 去識別化 (de-identification) for case facts, judgments and notes.
+   * Rule based, runs entirely on the device. Names are found after party
+   * roles (原告、被告、上訴人…) and in the reader's own list, then replaced
+   * everywhere with one consistent stand-in (王○明 or 甲、乙、丙).
+   * ------------------------------------------------------------------ */
+  const Deid = (() => {
+    const KINDS = [
+      ['name', '人名'], ['id', '身分證／居留證號'], ['phone', '電話'], ['email', 'Email'],
+      ['addr', '地址'], ['acct', '帳號／統編'], ['birth', '出生日期'], ['plate', '車牌'],
+    ];
+    const DEFAULT = { kinds: KINDS.map(([k]) => k), style: 'mask', custom: '' };
+    const ROLE = /(原告|被告|上訴人|被上訴人|抗告人|再抗告人|相對人|聲請人|反聲請人|聲明異議人|異議人|告訴人|告發人|自訴人|被害人|證人|鑑定人|參加人|債權人|債務人|受刑人|受處分人|訴願人|申請人|法定代理人|監護人|輔助人|關係人|勞工|員工|即)\s*/g;
+    const COMPOUND = /^(歐陽|司馬|諸葛|上官|司徒|東方|皇甫|令狐|張簡|范姜|張廖)/;
+    const AFTER = /[，,。．、；;：:（(）)「」『』\s與及和暨即等對之均於係為所在就向因]/;
+    // a 3-character name may also be followed directly by a verb (證人林美玉證稱、被告陳小華主張)
+    const VERB = /[證陳供自表起提請以經則亦並已未曾再也將依應乃遂另主辯答稱指認簽受任到出前離]/;
+    // common Taiwanese surnames: a candidate must start with one (keeps words like 「解僱」 out)
+    const SURNAME = new Set('陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊江呂何蕭羅高潘簡朱鍾游彭詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓阮馬董溫唐藍石蔣古紀姚連馮歐程湯田康姜白汪鄒尤巫鐘黎涂龔嚴韓袁金童陸夏柳凃邵錢伍倪于譚駱熊任甘秦顧毛章史官萬俞雷粘饒闕凌崔尹孔辛武辜陶段龍韋葛池孟褚殷麥賀賈莫文管關向包丘梅華利裴樊房全佘左花晏鄞宮那苗耿蒲郝岳車易祝衛舒聶喬盛鮑邢單常甯冉應封牛桂談卜商翟塗留戚覃符危榮鄔蘭'.split(''));
+    const BAD = /[之於為與及對向在係就均亦應已未不得所其此該等並或而但由將被使又也都皆還再僅只尚曾因故則若是無非否某甲乙丙丁○＊*]|公司|法院|律師|代理|機關|政府|銀行|醫院|學校|本人|雙方|兩造|主張|部分|全部|上開|前開|系爭/;
+    const CODES = '甲乙丙丁戊己庚辛壬癸'.split('');
+    const opts = () => Object.assign({}, DEFAULT, Store.get('deid', {}));
+
+    function nameAt(s, i) {
+      const comp = COMPOUND.test(s.slice(i, i + 2));
+      if (!comp && !SURNAME.has(s[i])) return null;
+      for (const n of comp ? [4, 3] : [3, 2]) {
+        const w = s.slice(i, i + n), nx = s[i + n];
+        const okNext = nx === undefined || AFTER.test(nx) || (n >= 3 && VERB.test(nx));
+        if (w.length === n && /^[\u4e00-\u9fff]+$/.test(w) && !BAD.test(w) && okNext) return w;
+      }
+      return null;
+    }
+    function maskName(w) {
+      if (w.length <= 2) return w[0] + '○';
+      const head = COMPOUND.test(w) && w.length >= 4 ? 2 : 1;
+      return w.slice(0, head) + '○'.repeat(w.length - head - 1) + w.slice(-1);
+    }
+
+    // build a replacement context from a sample (all the text that will be processed)
+    function context(sample, o = opts()) {
+      const on = new Set(o.kinds);
+      const map = new Map(); // original -> replacement
+      const hits = []; // {kind, from, to}
+      const add = (kind, from, to) => { if (!map.has(from)) { map.set(from, to); hits.push({ kind, from, to }); } };
+      // reader's own list first: 「大明科技股份有限公司=A公司」 or just 「王大明」
+      let code = 0;
+      const nextCode = () => (code < CODES.length ? CODES[code++] : '甲' + (++code - CODES.length));
+      String(o.custom || '').split(/\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+        const [from, to] = l.split(/\s*[=＝→]\s*/);
+        if (from) add('custom', from, to || (o.style === 'code' ? nextCode() : maskName(from)));
+      });
+      if (on.has('name')) {
+        let m;
+        ROLE.lastIndex = 0;
+        while ((m = ROLE.exec(sample))) {
+          const w = nameAt(sample, m.index + m[0].length);
+          if (w && !map.has(w)) add('name', w, o.style === 'code' ? nextCode() : maskName(w));
+        }
+      }
+      return { map, hits, on, o };
+    }
+
+    const RULES = [
+      ['id', /(?<![A-Za-z0-9])([A-Z])([1289A-D])\d{8}(?![A-Za-z0-9])/g, (m, a, b) => `${a}${b}********`],
+      ['phone', /(?<!\d)09\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)/g, () => '09**-***-***'],
+      ['phone', /(?<![\d-])(\(0\d{1,2}\)|0\d{1,2}-)\s?\d{3,4}-?\d{4}(?!\d)/g, (m, area) => `${area}****-****`],
+      ['email', /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, (m, a, d) => `${a}***@${d}`],
+      ['acct', /(帳號|帳戶|戶頭|卡號|統一編號|統編)([：:\s為]*)([0-9０-９][0-9０-９-]{5,22})/g, (m, k, sep, n) => `${k}${sep}${'*'.repeat(Math.max(4, n.length - 4))}${/統/.test(k) ? '' : n.slice(-4)}`],
+      ['birth', /(出生日期|出生於|出生|生日|生於)([：:\s為]*)((?:民國)?\s*\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日|\d{2,4}[./-]\d{1,2}[./-]\d{1,2})/g, (m, k, sep) => `${k}${sep}○○年○○月○○日`],
+      ['birth', /((?:民國)?\s*\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)(\s*)(出生|生)(?![效活產])/g, (m, d, sp, k) => `○○年○○月○○日${sp}${k}`],
+      ['plate', /(?<![A-Za-z0-9-])([A-Z]{2,3}-\d{3,4}|\d{3,4}-[A-Z]{2,3})(?![A-Za-z0-9-])/g, () => '***-****'],
+      ['addr', /([臺台]?[\u4e00-\u9fff]{1,3}[縣市])([\u4e00-\u9fff]{1,3}[區鄉鎮市])?((?:[\u4e00-\u9fff]{1,3}[村里])?(?:[\d０-９]+鄰)?[\u4e00-\u9fff\d０-９]{1,10}?(?:路|街|大道)(?:[\u4e00-\u9fff\d０-９]{1,3}段)?(?:[\d０-９]+巷)?(?:[\d０-９]+弄)?[\d０-９]+(?:之[\d０-９]+)?號(?:[\d０-９]+樓(?:之[\d０-９]+)?)?)/g, (m, city, dist) => `${city}${dist || ''}○○○○`],
+    ];
+
+    function apply(text, ctx) {
+      let t = String(text || '');
+      // names and custom terms, longest first so 「王大明」 is replaced before 「王大」
+      [...ctx.map.keys()].sort((a, b) => b.length - a.length).forEach((from) => { t = t.split(from).join(ctx.map.get(from)); });
+      RULES.forEach(([kind, re, fn]) => {
+        if (!ctx.on.has(kind)) return;
+        t = t.replace(re, (...a) => { const to = fn(...a); if (to !== a[0]) ctx.hits.push({ kind, from: a[0], to }); return to; });
+      });
+      return t;
+    }
+    const run = (text, o) => { const ctx = context(text, o); return { text: apply(text, ctx), hits: ctx.hits }; };
+    const kindName = (k) => (k === 'custom' ? '自訂' : (KINDS.find((x) => x[0] === k) || [, k])[1]);
+
+    // the tool: paste text → de-identified text; optional onApply writes it back to a field
+    function open(initial = '', onApply) {
+      const d = $('#deidDlg');
+      const o = opts();
+      d.innerHTML = '';
+      const body = h(`<div class="deid">
+        <div class="dlg-h"><span>去識別化</span><button class="icon-btn" data-x="1" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="dlg-b">
+          <p class="muted" style="margin-top:0">貼上判決、案例事實或筆記，自動遮蔽當事人姓名、身分證字號、電話、地址等個人資料。全部在本機處理，不會上傳。自動辨識無法保證完整，分享前請再檢查一次。</p>
+          <div class="field"><label for="deidIn">原文</label><textarea id="deidIn" placeholder="例：原告王大明（身分證字號A123456789，住臺北市大安區和平東路一段10號5樓，電話0912-345-678）主張被告陳小華…"></textarea></div>
+          <div class="deid-kinds">${KINDS.map(([k, t]) => `<label class="ck"><input type="checkbox" data-k="${k}" ${o.kinds.includes(k) ? 'checked' : ''}>${t}</label>`).join('')}</div>
+          <div class="set-row"><span class="lbl">人名改為<small>王○明：法院公開判決的寫法；甲、乙：依出現順序給代號</small></span>
+            <span class="seg" data-k="style"><button data-v="mask" class="${o.style === 'mask' ? 'on' : ''}">王○明</button><button data-v="code" class="${o.style === 'code' ? 'on' : ''}">甲、乙、丙</button></span></div>
+          <div class="field" style="margin-top:10px"><label for="deidCustom">另外要隱藏的名稱（一行一個，例如公司、學校；可指定代稱：大明科技公司=A公司）</label><textarea id="deidCustom" style="min-height:64px">${esc(o.custom)}</textarea></div>
+          <div class="field"><label for="deidOut">結果</label><textarea id="deidOut" readonly></textarea></div>
+          <div class="deid-hits"></div>
+        </div>
+        <div class="dlg-f">${onApply ? '<button class="btn" data-act="cancel">取消</button><button class="btn primary" data-act="apply">套用到原欄位</button>' : '<button class="btn" data-act="clear">清除</button><button class="btn primary" data-act="copy">複製結果</button>'}</div>
+      </div>`);
+      d.append(body);
+      const inp = $('#deidIn', body), out = $('#deidOut', body), cus = $('#deidCustom', body), hitsEl = $('.deid-hits', body);
+      inp.value = initial;
+      const save = () => Store.set('deid', o);
+      const update = () => {
+        const r = run(inp.value, o);
+        out.value = r.text;
+        const uniq = new Map();
+        r.hits.forEach((x) => { const k = x.kind + '\u0000' + x.from; if (!uniq.has(k)) uniq.set(k, { ...x, n: 0 }); uniq.get(k).n++; });
+        hitsEl.innerHTML = uniq.size ? `<table><thead><tr><th>類型</th><th>原文</th><th>取代為</th></tr></thead><tbody>${[...uniq.values()].map((x) => `<tr><td>${kindName(x.kind)}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td></tr>`).join('')}</tbody></table>`
+          : (inp.value.trim() ? '<p class="muted">沒有找到需要遮蔽的資料。若有漏掉的姓名或名稱，請加到上方「另外要隱藏的名稱」。</p>' : '');
+      };
+      inp.addEventListener('input', debounce(update, 150));
+      cus.addEventListener('input', debounce(() => { o.custom = cus.value; save(); update(); }, 200));
+      body.addEventListener('change', (e) => {
+        const c = e.target.closest('input[data-k]');
+        if (!c) return;
+        o.kinds = $$('input[data-k]', body).filter((x) => x.checked).map((x) => x.dataset.k);
+        save(); update();
+      });
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.x || b.dataset.act === 'cancel') d.close();
+        if (b.closest('.seg')) { o.style = b.dataset.v; $$('.seg button', body).forEach((x) => x.classList.toggle('on', x === b)); save(); update(); }
+        if (b.dataset.act === 'clear') { inp.value = ''; update(); inp.focus(); }
+        if (b.dataset.act === 'copy') copyText(out.value, '已複製去識別化結果');
+        if (b.dataset.act === 'apply') { onApply(out.value); d.close(); toast('已套用去識別化'); }
+      });
+      update();
+      d.showModal();
+      if (!initial) setTimeout(() => inp.focus(), 60);
+    }
+    return { run, context, apply, open, opts };
+  })();
 
   /* ---------- library (書架) ---------- */
   function renderLib() {
@@ -1759,9 +1916,12 @@
     const ucAll = Store.get('ucases', []);
     loaded.forEach((id) => { nStar += Store.get(lk('stars', id), []).length; nNote += notedNos(lawOf(id)).length; });
     v.innerHTML = `<div class="page-h"><h2>我的筆記</h2><span class="muted">${loaded.length} 部法規・書籤 ${nStar}・有註記的條文 ${nNote}・自訂判解 ${ucAll.length}</span>
-      <span class="row" style="margin-left:auto"><button class="btn" data-act="md">匯出筆記（Markdown）</button><button class="btn" data-act="copymd">複製筆記</button></span></div>`;
+      <span class="row" style="margin-left:auto"><button class="btn" data-act="md">匯出筆記（Markdown）</button><button class="btn" data-act="copymd">複製筆記</button><button class="btn" data-act="deid">去識別化工具</button></span></div>
+      <label class="ck deid-ck"><input type="checkbox" data-act="deidexp" ${deidExport() ? 'checked' : ''}>匯出、複製筆記時去識別化（遮蔽註記與自訂判解中的姓名、身分證字號、電話、地址等；條文不變）</label>`;
     v.querySelector('[data-act=md]').onclick = exportNotesMd;
-    v.querySelector('[data-act=copymd]').onclick = () => copyText(notesMarkdown(), '已複製全部筆記');
+    v.querySelector('[data-act=copymd]').onclick = () => copyText(notesMarkdown(deidExport()), deidExport() ? '已複製筆記（已去識別化）' : '已複製全部筆記');
+    v.querySelector('[data-act=deid]').onclick = () => Deid.open();
+    v.querySelector('[data-act=deidexp]').onchange = (e) => Store.set('deidExport', e.target.checked);
     if (loaded.length > 1) v.append(h(`<div class="chips mine-jump">${loaded.map((id) => `<button class="chip" data-jump="${id}">${esc(lawShort(id))}</button>`).join('')}</div>`));
     if (!loaded.length) v.append(h(`<div class="empty">還沒有書籤或筆記。<br>在任何一部法規的條文上點星號加書籤、長按文字加螢光或註記，就會整理在這裡。</div>`));
     const sec = (t) => v.appendChild(h(`<h4 class="mine-sec">${t}</h4>`));
@@ -1909,10 +2069,15 @@
       <div class="field"><label>字號 / 名稱</label><input name="title" placeholder="例：最高法院 110 年度台上字第 123 號判決、勞動部 ○○ 函" value="${esc(c.title)}"></div>
       <div class="field"><label>日期</label><input name="date" placeholder="例：民國 110 年 5 月 12 日" value="${esc(c.date)}"></div>
       <div class="field"><label>爭點 / 主題</label><input name="topic" value="${esc(c.topic)}"></div>
-      <div class="field"><label>要旨 / 內容</label><textarea name="summary">${esc(c.summary)}</textarea></div>
+      <div class="field"><label style="display:flex;justify-content:space-between;align-items:center">要旨 / 內容<button type="button" class="btn small" data-act="deid">去識別化</button></label><textarea name="summary">${esc(c.summary)}</textarea></div>
       <div class="field"><label>相關條號：${esc(law.name)}（以逗號分隔，例如 24, 32-1, 9之1）</label><input name="arts" value="${esc((c.arts || []).map(shortLabel).join(', '))}"></div>
       <div class="field"><label>原文連結（選填）</label><input name="url" type="url" value="${esc(c.url)}"></div>
     </div>`);
+    body.querySelector('[data-act=deid]').onclick = () => {
+      const ta = body.querySelector('[name=summary]');
+      if (!ta.value.trim()) { toast('請先貼上要旨或內容'); return; }
+      Deid.open(ta.value, (v) => { ta.value = v; });
+    };
     openDialog(id ? '編輯判決／函釋' : '新增判決／函釋', body, [
       { text: '取消', fn: () => {} },
       {
@@ -1961,6 +2126,9 @@
       <div class="set-row"><span class="lbl">點選引用條號時<small>預覽：先在小視窗看條文，不離開目前位置</small></span>${seg('peek', [[true, '預覽'], [false, '直接跳轉']])}</div>
       <h4 style="margin:18px 0 6px">鍵盤快捷鍵（外接鍵盤）</h4>
       <p class="muted" style="margin-top:0"><kbd>/</kbd> 或 <kbd>⌘K</kbd> 搜尋・<kbd>J</kbd> <kbd>K</kbd> 下一條／上一條・<kbd>B</kbd> 書籤目前條文・<kbd>[</kbd> 返回跳轉前位置・<kbd>Esc</kbd> 關閉</p>
+      <h4 style="margin:18px 0 6px">去識別化</h4>
+      <p class="muted" style="margin-top:0">貼上判決、案例事實或筆記，遮蔽當事人姓名、身分證字號、電話、地址、帳號等個人資料後再複製分享；全部在本機處理。</p>
+      <div class="row"><button class="btn" data-act="deidtool">開啟去識別化工具</button></div>
       <h4 style="margin:18px 0 6px">備份與還原</h4>
       <p class="muted" style="margin-top:0">條文小字註記 ${cnt.ann} 則・註記本 ${cnt.note} 條・螢光 ${cnt.hl} 條・手寫 ${cnt.ink} 條・自訂判解 ${cnt.u} 則。資料只存在這台裝置的瀏覽器（${Store.mode === 'idb' ? 'IndexedDB' : Store.mode === 'ls' ? 'localStorage' : '暫存記憶體，關閉後會消失'}），建議定期匯出備份到「檔案」或 iCloud Drive。</p>
       <div class="row"><button class="btn primary" data-act="export">匯出備份</button><button class="btn" data-act="import">匯入備份</button><button class="btn danger" data-act="wipe">清除全部個人資料</button></div>
@@ -1983,6 +2151,7 @@
       }
       if (b.dataset.fs) { S.fs = Math.min(30, Math.max(14, S.fs + +b.dataset.fs)); $('#fsv', body).textContent = S.fs; saveSettings(); }
       if (b.dataset.act === 'export') exportData();
+      if (b.dataset.act === 'deidtool') Deid.open();
       if (b.dataset.act === 'import') body.querySelector('input[type=file]').click();
       if (b.dataset.act === 'wipe') ask('確定清除所有註記、螢光、手寫、書籤與自訂判解？此動作無法復原（建議先匯出備份）。', '全部清除').then((ok) => {
         if (ok) Store.clearAll().then(() => { Store.set('curLaw', LAW.id); loadSettings(); rerenderAll(); dlg.close(); toast('已清除'); });
@@ -2280,6 +2449,6 @@
   }
 
   // expose for tests
-  window.__LSA = { diffChars, cn2n, parseArtNo, parseRef, Store, xrefs, findHits, notesMarkdown, openLaw, loadLaw, get law() { return LAW; } };
+  window.__LSA = { Deid, diffChars, cn2n, parseArtNo, parseRef, Store, xrefs, findHits, notesMarkdown, openLaw, loadLaw, get law() { return LAW; } };
   boot();
 })();

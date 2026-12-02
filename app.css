@@ -494,3 +494,16 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 1px 5px; border: 1px soli
 /* long codes (民法 1,400+ 條): let the browser skip layout of off-screen articles */
 .art { content-visibility: auto; contain-intrinsic-size: auto 220px; }
 @media print { .art { content-visibility: visible; } }
+
+/* ---------- 去識別化 ---------- */
+.deid .dlg-b textarea { min-height: 130px; }
+.deid #deidOut { background: var(--paper); }
+.deid-kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 6px; }
+.ck { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.ck input { width: 18px; height: 18px; accent-color: var(--accent-2); }
+.deid-hits table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.deid-hits th, .deid-hits td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.deid-hits th { color: var(--ink-3); font-weight: 600; font-size: 12px; }
+.deid-hits td:first-child { white-space: nowrap; color: var(--ink-2); }
+.deid-ck { display: flex; margin: -6px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.deid-ck input { flex: none; }
