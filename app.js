@@ -72,6 +72,9 @@
   const ART = new Map(ARTS.map((a) => [a.no, a]));
   const ORDER = new Map(ARTS.map((a, i) => [a.no, i]));
   const label = (no) => (no.includes('-') ? `第${no.split('-')[0]}條之${no.split('-')[1]}` : `第${no}條`);
+  // 條文要旨：使用者自訂優先，否則用編者所擬
+  const heading = (no) => Store.get('head:' + no) || (D.headings || {})[no] || '';
+  const headHTML = (no) => (S.showHead && heading(no) ? `<span class="art-head-t" data-act="edit-head" role="button" title="條文要旨（點選可修改）">（${esc(heading(no))}）</span>` : '');
   const shortLabel = (no) => (no.includes('-') ? `${no.split('-')[0]}之${no.split('-')[1]}` : no);
   const chName = (ch) => (ch || '').replace(/\s+/g, ' ').replace(/^第 (.+?) 章/, (m, x) => `第${x.replace(/ /g, '')}章`);
   const rocDate = (d) => `${+d.slice(0, 4) - 1911}.${d.slice(4, 6)}.${d.slice(6, 8)}`;
@@ -107,7 +110,7 @@
   /* ------------------------------------------------------------------ *
    * settings
    * ------------------------------------------------------------------ */
-  const DEFAULTS = { showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true };
+  const DEFAULTS = { showHead: true, tocList: false, showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true };
   let S = {};
   function loadSettings() { S = Object.assign({}, DEFAULTS, Store.get('settings', {})); applySettings(); }
   function saveSettings() { Store.set('settings', S); applySettings(); }
@@ -234,6 +237,24 @@
     const art = ART.get(no);
     return a.r.map((rg) => (art.lines[rg.l] || { t: '' }).t.slice(rg.s, rg.e)).join('…');
   }
+  function editHeading(no) {
+    const mine = Store.get('head:' + no, '');
+    const built = (D.headings || {})[no] || '';
+    const body = h(`<div>
+      <p class="muted" style="margin-top:0">條文要旨不是法條正式內容。預設為本法典編者依條文內容所擬：「${esc(built)}」</p>
+      <div class="field"><label for="headText">${label(no)} 要旨</label><input id="headText" value="${esc(mine || built)}"></div>
+    </div>`);
+    const done = () => { refreshArticle(no); renderToc(); };
+    const btns = [{ text: '取消', fn: () => {} }];
+    if (mine) btns.push({ text: '還原預設', fn: () => { Store.del('head:' + no); done(); } });
+    btns.push({ text: '儲存', cls: 'primary', fn: () => {
+      const v = $('#headText', body).value.trim();
+      if (!v || v === built) Store.del('head:' + no); else Store.set('head:' + no, v);
+      done();
+    } });
+    openDialog('條文要旨', body, btns);
+  }
+
   function editAnn(no, idx, ranges) {
     const list = Store.get('ann:' + no, []).slice();
     const isNew = idx == null;
@@ -284,7 +305,7 @@
     const starred = Store.get('stars', []).includes(a.no);
     const el = h(`<article class="art" id="a-${a.no}" data-no="${a.no}">
       <div class="art-head">
-        <span class="art-no">${label(a.no)}</span>
+        <span class="art-no">${label(a.no)}</span>${headHTML(a.no)}
         <div class="badges">${badgesHTML(a)}</div>
         <div class="art-tools">
           <button class="icon-btn ${starred ? 'on' : ''}" data-act="star" title="書籤"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
@@ -1228,8 +1249,8 @@
     ARTS.forEach((a) => { if (!groups.length || groups[groups.length - 1].ch !== a.ch) groups.push({ ch: a.ch, arts: [] }); groups[groups.length - 1].arts.push(a); });
     const openSet = new Set(Store.get('tocOpen', groups.map((g) => g.ch)));
     toc.innerHTML = groups.map((g) => `<details ${openSet.has(g.ch) ? 'open' : ''} data-ch="${esc(g.ch)}"><summary><span>${esc(chName(g.ch))}</span><span class="cnt">${g.arts.length} 條</span></summary>
-      <div class="arts">${g.arts.map((a) => `<button data-go="${a.no}" id="t-${a.no}">${shortLabel(a.no)}</button>`).join('')}</div></details>`).join('');
-    toc.addEventListener('toggle', () => Store.set('tocOpen', $$('details[open]', toc).map((d) => d.dataset.ch)), true);
+      <div class="arts ${S.tocList ? 'list' : ''}">${g.arts.map((a) => `<button data-go="${a.no}" id="t-${a.no}" title="${esc(heading(a.no))}"></button>`).join('')}</div></details>`).join('');
+    if (!toc.dataset.bound) { toc.dataset.bound = 1; toc.addEventListener('toggle', () => Store.set('tocOpen', $$('details[open]', toc).map((d) => d.dataset.ch)), true); }
     updateTocMarks();
   }
   function updateTocMarks() {
@@ -1237,7 +1258,7 @@
     ARTS.forEach((a) => {
       const b = document.getElementById('t-' + a.no);
       if (!b) return;
-      b.innerHTML = `${shortLabel(a.no)}${hasMine(a.no) ? '<span class="dot"></span>' : ''}${stars.has(a.no) ? '<span class="star">★</span>' : ''}`;
+      b.innerHTML = `${S.tocList ? `<b>${shortLabel(a.no)}</b><span class="toc-h">${esc(heading(a.no))}</span>` : shortLabel(a.no)}${hasMine(a.no) ? '<span class="dot"></span>' : ''}${stars.has(a.no) ? '<span class="star">★</span>' : ''}`;
     });
   }
 
@@ -1299,7 +1320,7 @@
       const parts = [`<div class="asof-head"><h3>勞動基準法（民國 ${am.roc} 公布版）</h3><div class="muted">全 ${arts.length} 條・本次${am.changes.length ? '修正／增訂之條文以框線標示' : '為制定公布全文'}・此為該次公布後之條文狀態</div></div>`];
       arts.forEach((a) => {
         if (a.ch !== ch) { ch = a.ch; parts.push(`<div class="chapter-title">${esc(chName(ch))}</div>`); }
-        parts.push(`<div class="art asof-art ${changed.has(a.no) ? 'asof-changed' : ''}"><div class="art-head"><span class="art-no">${label(a.no)}</span><div class="badges"><span class="badge">${rocDate(a.date)} ${a.kind}</span>${changed.has(a.no) ? '<span class="badge b-amend">本次修正</span>' : ''}</div><div class="art-tools"><button class="btn small" data-go="${a.no}">現行條文</button></div></div><div class="art-body">${linesHTML(a.lines)}</div></div>`);
+        parts.push(`<div class="art asof-art ${changed.has(a.no) ? 'asof-changed' : ''}"><div class="art-head"><span class="art-no">${label(a.no)}</span>${S.showHead && heading(a.no) ? `<span class="art-head-t static">（${esc(heading(a.no))}）</span>` : ''}<div class="badges"><span class="badge">${rocDate(a.date)} ${a.kind}</span>${changed.has(a.no) ? '<span class="badge b-amend">本次修正</span>' : ''}</div><div class="art-tools"><button class="btn small" data-go="${a.no}">現行條文</button></div></div><div class="art-body">${linesHTML(a.lines)}</div></div>`);
       });
       asOut.innerHTML = parts.join('');
       $('#asofClose', v).hidden = false;
@@ -1314,7 +1335,7 @@
         if (body.dataset.done) return;
         body.dataset.done = 1;
         am.changes.forEach((c) => {
-          const t = h(`<div class="a-art"><span>${label(c.no)}</span><span class="badge ${c.type === 'add' ? 'b-new' : 'b-amend'}">${c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正'}</span><button class="btn small" data-go="${c.no}">看現行條文</button></div>`);
+          const t = h(`<div class="a-art"><span>${label(c.no)}${heading(c.no) ? `<span class="art-head-t static">（${esc(heading(c.no))}）</span>` : ''}</span><span class="badge ${c.type === 'add' ? 'b-new' : 'b-amend'}">${c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正'}</span><button class="btn small" data-go="${c.no}">看現行條文</button></div>`);
           body.append(t, compareTable(c.old, c.new, `修正條文（${am.roc}）`, c.type === 'add' ? '原條文（無）' : '修正前條文'), reasonBlock(am.date, c.no));
         });
         if (!am.changes.length) body.append(h(`<p class="muted">民國 73 年 7 月 30 日制定公布全文 86 條，同年 8 月 1 日施行。</p>`));
@@ -1407,7 +1428,7 @@
     };
     const ra = [], rn = [], rc = [];
     ARTS.forEach((a) => {
-      const t = artText(a);
+      const t = (heading(a.no) ? `（${heading(a.no)}）` : '') + artText(a);
       const i = t.toLowerCase().indexOf(q.toLowerCase());
       if (i >= 0) ra.push({ no: a.no, html: snip(t, i), n: findHits(t, q).length });
       const note = [Store.get('note:' + a.no, ''), ...Store.keys('reason:').filter((k) => k.endsWith('|' + a.no)).map((k) => Store.get(k).text), ...Store.get('ann:' + a.no, []).map((x) => x.t)].filter(Boolean).join('　');
@@ -1495,6 +1516,8 @@
       <div class="set-row"><span class="lbl">條文字體</span>${seg('font', [['sans', '黑體'], ['serif', '明體']])}</div>
       <div class="set-row"><span class="lbl">外觀</span>${seg('theme', [['auto', '自動'], ['light', '淺色'], ['sepia', '護眼'], ['dark', '深色']])}</div>
       <div class="set-row"><span class="lbl">項次標示</span>${seg('pno', [['roman', 'Ⅰ Ⅱ'], ['circle', '① ②'], ['none', '不標示']])}</div>
+      <div class="set-row"><span class="lbl">條文要旨<small>編者所擬之簡要標題，點選可改成自己的</small></span>${seg('showHead', [[true, '顯示'], [false, '隱藏']])}</div>
+      <div class="set-row"><span class="lbl">目錄樣式</span>${seg('tocList', [[false, '條號格'], [true, '條號＋要旨']])}</div>
       <div class="set-row"><span class="lbl">顯示條文上的塗鴉</span>${seg('showDoodle', [[true, '顯示'], [false, '隱藏']])}</div>
       <div class="set-row"><span class="lbl">手寫與塗鴉<small>「僅 Pencil」時手指捲動、Apple Pencil 書寫</small></span>${seg('pencilOnly', [[true, '僅 Pencil'], [false, '手指也可寫']])}</div>
       <div class="set-row"><span class="lbl">顯示條文上的小字註記</span>${seg('showAnn', [[true, '顯示'], [false, '隱藏']])}</div>
@@ -1673,6 +1696,7 @@
           toast(st.has(no) ? `已加入書籤：${label(no)}` : '已移除書籤');
           return;
         }
+        if (act === 'edit-head') { editHeading(no); return; }
         if (act === 'detail') { openDetail.has(no) ? setDetail(no, null) : setDetail(no, 'note'); return; }
         if (act === 'open-note') { setDetail(no, 'note'); return; }
         if (act === 'open-ink') { setDetail(no, 'ink'); return; }

@@ -386,3 +386,14 @@ body.doodling .art { box-shadow: 0 0 0 1.5px var(--accent-2), var(--shadow); }
 .asof-head h3 { margin: 10px 0 2px; color: var(--accent); }
 .asof-art.asof-changed { box-shadow: 0 0 0 2px var(--amber), var(--shadow); }
 #asofOut:not(:empty) { margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid var(--accent); }
+
+/* ---------- 條文要旨 ---------- */
+.art-head-t { color: var(--ink-2); font-size: calc(var(--fs) * .78); font-weight: 600; margin-left: -2px; cursor: pointer; border-radius: 6px; padding: 2px 2px; }
+.art-head-t:active { background: var(--accent-soft); }
+.art-head-t.static { cursor: default; margin-left: 4px; }
+.art-head { flex-wrap: wrap; }
+.toc .arts.list { grid-template-columns: 1fr; gap: 4px; }
+.toc .arts.list button { display: flex; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; }
+.toc .arts.list button b { min-width: 3.2em; color: var(--accent); }
+.toc .arts.list .toc-h { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.toc .arts.list button.cur .toc-h { color: var(--accent-2); }

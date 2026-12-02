@@ -24,6 +24,9 @@ reasons_path = R('data/curated/reasons.json')
 # {"YYYYMMDD|條號": {"text": 修正理由, "src": 出處}}
 reasons = json.load(open(reasons_path, encoding='utf-8')) if os.path.exists(reasons_path) else {}
 
+headings_path = R('data/curated/headings.json')
+headings = json.load(open(headings_path, encoding='utf-8')) if os.path.exists(headings_path) else {}
+
 dates = sorted(versions)
 hist = meta['meta']['histories']
 assert len(hist) == len(dates), (len(hist), len(dates))
@@ -115,6 +118,7 @@ data = {
     'interps': interps,
     'cases': cases,
     'reasons': reasons,
+    'headings': {k: v for k, v in headings.items() if not k.startswith('_')},
 }
 
 out = R('data/lsa-data.js')
