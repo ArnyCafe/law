@@ -26,7 +26,8 @@
   </div>
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" class="search-ico"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
-    <input id="search" type="search" placeholder="搜尋條文、註記、判決、函釋… 或輸入條號如 24、9-1" autocomplete="off" enterkeyhint="search">
+    <input id="search" type="search" placeholder="搜尋條文、註記、判解，或輸入條號（如 24、9-1）" autocomplete="off" enterkeyhint="search">
+    <div id="searchPop" class="search-pop" hidden></div>
   </div>
   <nav class="views" role="tablist">
     <button class="view-btn active" data-view="law">條文</button>
@@ -34,6 +35,9 @@
     <button class="view-btn" data-view="cases">判解函釋</button>
     <button class="view-btn" data-view="mine">我的筆記</button>
   </nav>
+  <button class="icon-btn" id="btnCloze" aria-label="背誦模式" title="背誦模式：螢光處變填空">
+    <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></svg>
+  </button>
   <button class="icon-btn" id="btnDoodle" aria-label="塗鴉" title="Apple Pencil 塗鴉">
     <svg viewBox="0 0 24 24"><path d="M3 21c2-1 3-3 5-3s2 2 4 2 3-2 5-2"/><path d="M14.5 4.5l4 4L10 17H6v-4z"/></svg>
   </button>
@@ -41,6 +45,8 @@
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
   </button>
 </header>
+
+<div class="progress" id="progress"></div>
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -71,6 +77,18 @@
   <button data-c="x" class="sw sw-x" aria-label="清除標記">✕</button>
   <span class="sep"></span>
   <button data-act="note" class="hl-note">加註</button>
+  <button data-act="copy" class="hl-copy" aria-label="複製並附出處">複製</button>
+</div>
+
+<!-- article peek (tap a cross reference) -->
+<div id="peek" class="peek" hidden role="dialog" aria-label="條文預覽"></div>
+
+<!-- floating navigation: back after jump, back to top -->
+<div class="fab-wrap">
+  <button id="btnBack" class="fab-back" hidden></button>
+  <button id="btnTop" class="fab" hidden aria-label="回到頂端" title="回到頂端">
+    <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
 </div>
 
 <dialog id="dlg" class="dlg"></dialog>

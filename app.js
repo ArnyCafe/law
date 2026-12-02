@@ -107,7 +107,7 @@
   /* ------------------------------------------------------------------ *
    * settings
    * ------------------------------------------------------------------ */
-  const DEFAULTS = { showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true };
+  const DEFAULTS = { showDoodle: true, showAnn: true, fs: 19, font: 'sans', theme: 'auto', pno: 'roman', pencilOnly: true, showNotes: true, showInk: true, xref: true, peek: true };
   let S = {};
   function loadSettings() { S = Object.assign({}, DEFAULTS, Store.get('settings', {})); applySettings(); }
   function saveSettings() { Store.set('settings', S); applySettings(); }
@@ -178,13 +178,17 @@
     return html;
   }
 
+  // search terms: whitespace separated, all must match (AND)
+  const terms = (q) => String(q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matchAll = (text, q) => { const t = String(text || '').toLowerCase(); return terms(q).every((w) => t.includes(w)); };
   function findHits(text, q) {
     const out = [];
-    if (!q) return out;
-    let i = 0;
-    const lt = text.toLowerCase(), lq = q.toLowerCase();
-    while ((i = lt.indexOf(lq, i)) >= 0) { out.push({ s: i, e: i + q.length }); i += q.length; }
-    return out;
+    const lt = String(text || '').toLowerCase();
+    terms(q).forEach((w) => {
+      let i = 0;
+      while ((i = lt.indexOf(w, i)) >= 0) { out.push({ s: i, e: i + w.length }); i += w.length; }
+    });
+    return out.sort((a, b) => a.s - b.s);
   }
 
   const PNO = {
@@ -287,6 +291,7 @@
         <span class="art-no">${label(a.no)}</span>
         <div class="badges">${badgesHTML(a)}</div>
         <div class="art-tools">
+          <button class="icon-btn" data-act="copy" title="複製條文"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
           <button class="icon-btn ${starred ? 'on' : ''}" data-act="star" title="書籤"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
           <button class="icon-btn" data-act="detail" title="註記／判解／沿革"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
         </div>
@@ -328,6 +333,7 @@
     InkPad.disposeIn(old);
     Doodle.unobserve(old.querySelector('.art-body'));
     const nu = renderArticle(a);
+    nu.hidden = old.hidden;
     old.replaceWith(nu);
     if (keepScroll) main.scrollTop += nu.getBoundingClientRect().top - top;
     updateTocMarks();
@@ -1108,7 +1114,8 @@
     if (!b || !selInfo) return;
     const { no, ranges, text } = selInfo;
     if (b.dataset.c) applyHighlight(no, ranges, b.dataset.c);
-    if (b.dataset.act === 'note') { void text; editAnn(no, null, ranges); }
+    if (b.dataset.act === 'note') editAnn(no, null, ranges);
+    if (b.dataset.act === 'copy') copyText(`「${text.trim()}」（${D.meta.name}${label(no)}）`, '已複製並附上出處');
     window.getSelection().removeAllRanges();
     hlbar.hidden = true;
   });
@@ -1119,6 +1126,8 @@
   let curView = 'law';
   function showView(v, push = true) {
     curView = v;
+    closePeek();
+    if (document.activeElement !== $('#search')) $('#searchPop').hidden = true;
     $$('.view').forEach((x) => x.classList.toggle('active', x.id === 'view-' + v));
     $$('.view-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     if (v === 'amend') renderAmend();
@@ -1140,9 +1149,49 @@
       if (a.ch !== ch) { ch = a.ch; frag.append(h(`<div class="chapter-title" id="ch-${esc(ch)}">${esc(chName(ch))}</div>`)); }
       frag.append(renderArticle(a));
     });
+    v.append(h(`<div class="lawbar" id="lawbar">
+      <span class="lb-ch" id="lbCh"></span>
+      <span class="lb-filter" role="group" aria-label="篩選條文">${LAW_FILTERS.map(([k, t]) => `<button class="chip ${k === lawFilter ? 'on' : ''}" data-lf="${k}">${t}</button>`).join('')}</span>
+      <span class="lb-nav"><button class="icon-btn" data-nav="-1" aria-label="上一條" title="上一條（K）"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="icon-btn" data-nav="1" aria-label="下一條" title="下一條（J）"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></span>
+    </div>`));
     v.append(frag);
+    v.append(h(`<div class="empty lf-empty" hidden></div>`));
     v.append(h(`<div class="disclaimer">條文、歷次修正條文與大法官解釋取自法務部全國法規資料庫；判決要旨係摘錄自司法院裁判書系統中法院引用之文字，函釋則為法院判決中引用之主管機關函號與內容摘錄，僅供學習參考，實際引用請以原文為準。個人註記僅儲存在本裝置，請定期於「設定」匯出備份。</div>`));
     observeArticles();
+    applyLawFilter();
+  }
+
+  /* ---------- law view filter (全部 / 書籤 / 有筆記) ---------- */
+  const LAW_FILTERS = [['all', '全部'], ['star', '★ 書籤'], ['mine', '✎ 有筆記']];
+  let lawFilter = 'all';
+  function applyLawFilter() {
+    const v = $('#view-law');
+    let shown = 0;
+    $$('.art', v).forEach((el) => {
+      const no = el.dataset.no;
+      const ok = lawFilter === 'all' || (lawFilter === 'star' ? Store.get('stars', []).includes(no) : hasMine(no));
+      el.hidden = !ok;
+      if (ok) shown++;
+    });
+    // hide chapter titles whose articles are all hidden
+    $$('.chapter-title', v).forEach((t) => {
+      let n = t.nextElementSibling, any = false;
+      while (n && n.classList.contains('art')) { if (!n.hidden) { any = true; break; } n = n.nextElementSibling; }
+      t.hidden = !any;
+    });
+    $$('#lawbar [data-lf]').forEach((b) => b.classList.toggle('on', b.dataset.lf === lawFilter));
+    const empty = $('.lf-empty', v);
+    if (empty) {
+      empty.hidden = !!shown;
+      empty.textContent = lawFilter === 'star' ? '還沒有書籤。點條文右上角的星號即可加入。' : '還沒有做過筆記的條文。';
+    }
+    Doodle.refreshVisible();
+  }
+  function setLawFilter(f) {
+    lawFilter = f;
+    applyLawFilter();
+    const bar = $('#lawbar');
+    if (bar) $('#main').scrollTop = Math.min($('#main').scrollTop, bar.offsetTop);
   }
 
   function renderToc() {
@@ -1164,7 +1213,7 @@
     });
   }
 
-  let io;
+  let io, curTop = null;
   function observeArticles() {
     if (io) io.disconnect();
     const vis = new Map();
@@ -1172,6 +1221,9 @@
       ents.forEach((e) => (e.isIntersecting ? vis.set(e.target.dataset.no, e.boundingClientRect.top) : vis.delete(e.target.dataset.no)));
       if (!vis.size || curView !== 'law') return;
       const top = [...vis.keys()].sort((a, b) => ORDER.get(a) - ORDER.get(b))[0];
+      curTop = top;
+      const lb = $('#lbCh');
+      if (lb) lb.textContent = `${chName(ART.get(top).ch)}・${label(top)}`;
       $$('.toc .arts button.cur').forEach((b) => b.classList.remove('cur'));
       const tb = document.getElementById('t-' + top);
       if (tb) tb.classList.add('cur');
@@ -1183,9 +1235,12 @@
 
   function goArticle(no, opts = {}) {
     if (!ART.has(no)) { toast(`找不到${label(no)}`); return; }
+    if (opts.remember && curView === 'law' && curTop && curTop !== no) Nav.push(curTop);
     if (curView !== 'law') showView('law');
     const el = document.getElementById('a-' + no);
     if (!el) return;
+    if (el.hidden) { lawFilter = 'all'; applyLawFilter(); }
+    Nav.recent(no);
     if (opts.hit) {
       const nu = renderArticle(ART.get(no), { hit: opts.hit });
       el.replaceWith(nu);
@@ -1196,6 +1251,193 @@
     target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
     if (opts.tab) setDetail(no, opts.tab, opts.filter);
     document.body.classList.remove('toc-open');
+  }
+
+  /* ---------- navigation: back after jumping, recent, prev / next ---------- */
+  const Nav = {
+    stack: [],
+    pos(no) {
+      const el = document.getElementById('a-' + no);
+      return el ? el.getBoundingClientRect().top - $('#main').getBoundingClientRect().top : 0;
+    },
+    push(no) {
+      this.stack.push({ no, dy: this.pos(no) });
+      if (this.stack.length > 30) this.stack.shift();
+      this.sync();
+    },
+    back() {
+      const it = this.stack.pop();
+      this.sync();
+      if (!it) return;
+      if (curView !== 'law') showView('law');
+      const el = document.getElementById('a-' + it.no);
+      if (!el) return;
+      if (el.hidden) { lawFilter = 'all'; applyLawFilter(); }
+      $('#main').scrollTop += this.pos(it.no) - it.dy;
+    },
+    clear() { this.stack = []; this.sync(); },
+    sync() {
+      const b = $('#btnBack');
+      const it = this.stack[this.stack.length - 1];
+      b.hidden = !it;
+      if (it) b.innerHTML = `<span>↩ 返回${label(it.no)}</span><span class="x" data-x="1" aria-label="不用返回">✕</span>`;
+    },
+    recent(no) {
+      Store.set('recent', [no, ...Store.get('recent', []).filter((x) => x !== no)].slice(0, 12));
+    },
+    step(dir) {
+      if (curView !== 'law') showView('law');
+      const list = $$('#view-law .art').filter((el) => !el.hidden);
+      if (!list.length) return;
+      let i = list.findIndex((el) => el.dataset.no === curTop);
+      if (i < 0) i = dir > 0 ? -1 : list.length;
+      const t = list[Math.max(0, Math.min(list.length - 1, i + dir))];
+      t.scrollIntoView({ block: 'start' });
+      curTop = t.dataset.no;
+    },
+  };
+
+  /* ---------- peek: preview a referenced article without leaving ---------- */
+  const peek = $('#peek');
+  let peekNo = null, peekAnchored = false;
+  function openPeek(no, anchor) {
+    const a = ART.get(no);
+    if (!a) return;
+    peekNo = no;
+    peek.innerHTML = `<div class="pk-h"><b>${label(no)}</b><span class="pk-ch">${esc(chName(a.ch))}</span><div class="badges">${badgesHTML(a)}</div>
+        <button class="icon-btn" data-pk="close" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="pk-b">${articleBodyHTML(a)}</div>
+      <div class="pk-f"><button class="btn small" data-pk="copy">複製條文</button><button class="btn small" data-pk="star">${Store.get('stars', []).includes(no) ? '★ 已加書籤' : '☆ 加書籤'}</button><button class="btn small primary" data-pk="go">前往${label(no)} →</button></div>`;
+    $$('.badge', peek).forEach((b) => b.classList.remove('clickable'));
+    peek.hidden = false;
+    peek.scrollTop = 0;
+    const narrow = window.innerWidth < 700 || !anchor;
+    peekAnchored = !narrow;
+    peek.classList.toggle('sheet', narrow);
+    if (narrow) { peek.style.left = peek.style.top = ''; return; }
+    const r = anchor.getBoundingClientRect();
+    const w = peek.offsetWidth, ph = peek.offsetHeight;
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 12) top = Math.max(70, r.top - ph - 8);
+    peek.style.top = top + 'px';
+    peek.style.left = Math.min(window.innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)) + 'px';
+  }
+  function closePeek() { if (!peek.hidden) { peek.hidden = true; peekNo = null; } }
+  peek.addEventListener('click', (e) => {
+    const t = e.target;
+    const x = t.closest('.xref[data-go]');
+    if (x) { openPeek(x.dataset.go, x); return; }
+    const act = t.closest('[data-pk]')?.dataset.pk;
+    if (act === 'close') closePeek();
+    if (act === 'copy') copyArticle(peekNo);
+    if (act === 'star') { toggleStar(peekNo); t.closest('[data-pk]').textContent = Store.get('stars', []).includes(peekNo) ? '★ 已加書籤' : '☆ 加書籤'; }
+    if (act === 'go') { const no = peekNo; closePeek(); goArticle(no, { remember: true, smooth: true }); }
+  });
+
+  /* ---------- copy ---------- */
+  function articlePlain(no) {
+    const a = ART.get(no);
+    const paras = a.lines.filter((l) => l.i === 0).length;
+    let p = 0;
+    return a.lines.map((l) => {
+      if (l.i === 0) { p++; return (paras > 1 ? `${PNO.roman[p - 1] || p} ` : '') + l.t; }
+      return (l.i >= 6 ? '　　　' : '　　') + l.t;
+    }).join('\n');
+  }
+  function copyArticle(no) {
+    copyText(`${D.meta.name}${label(no)}\n${articlePlain(no)}`, `已複製${label(no)}`);
+  }
+  function copyText(text, msg) {
+    const fallback = () => {
+      const body = h(`<div><p class="muted" style="margin-top:0">此環境無法直接寫入剪貼簿，請全選後複製：</p><div class="field"><textarea readonly style="min-height:180px"></textarea></div></div>`);
+      const ta = $('textarea', body);
+      ta.value = text;
+      openDialog('複製文字', body, [{ text: '完成', cls: 'primary', fn: () => {} }]);
+      setTimeout(() => { ta.focus(); ta.select(); }, 60);
+    };
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => toast(msg || '已複製'), fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  function toggleStar(no) {
+    const st = new Set(Store.get('stars', []));
+    st.has(no) ? st.delete(no) : st.add(no);
+    Store.set('stars', sortNos([...st]));
+    const b = $(`#a-${CSS.escape(no)} [data-act=star]`);
+    if (b) b.classList.toggle('on', st.has(no));
+    updateTocMarks();
+    toast(st.has(no) ? `已加入書籤：${label(no)}` : '已移除書籤');
+  }
+
+  /* ---------- 背誦模式: highlighted text becomes blanks, tap to reveal ---------- */
+  function setCloze(v) {
+    document.body.classList.toggle('cloze', v);
+    $('#btnCloze').classList.toggle('on', v);
+    if (!v) { $$('#view-law mark.rev').forEach((m) => m.classList.remove('rev')); return; }
+    if (curView !== 'law') showView('law');
+    const n = Store.keys('hl:').reduce((k, key) => k + Store.get(key, []).length, 0);
+    toast(n ? `背誦模式：${n} 處螢光標記變成填空，點一下顯示答案` : '背誦模式：先在條文上用螢光筆標出要背的關鍵字，就會變成填空');
+  }
+
+  /* ---------- search history popup ---------- */
+  function addSearchHist(q) {
+    q = q.trim();
+    if (!q || parseArtNo(q)) return;
+    Store.set('qhist', [q, ...Store.get('qhist', []).filter((x) => x !== q)].slice(0, 10));
+  }
+  function showSearchPop() {
+    const si = $('#search'), pop = $('#searchPop');
+    const hist = Store.get('qhist', []), rec = Store.get('recent', []).filter((no) => ART.has(no));
+    if (si.value.trim() || document.activeElement !== si || (!hist.length && !rec.length)) { pop.hidden = true; return; }
+    pop.innerHTML = (rec.length ? `<div class="sp-h">最近瀏覽</div><div class="sp-arts">${rec.map((no) => `<button data-sp-go="${no}">${shortLabel(no)}</button>`).join('')}</div>` : '') +
+      (hist.length ? `<div class="sp-h">最近搜尋<button class="text-btn" data-sp-clear="1">清除</button></div>${hist.map((q) => `<button class="sp-q" data-sp-q="${esc(q)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>${esc(q)}</button>`).join('')}` : '') +
+      `<div class="sp-tip">提示：空格分隔可同時搜尋多個關鍵字（例：資遣 預告）；輸入條號按 Enter 直接跳轉</div>`;
+    pop.hidden = false;
+  }
+
+  /* ---------- notes → Markdown ---------- */
+  function notesMarkdown() {
+    const stars = new Set(Store.get('stars', []));
+    const out = [`# ${D.meta.name} 筆記整理`, '', `匯出日期：${new Date().toLocaleDateString('zh-TW')}　條文版本：${D.meta.modifiedRoc} 修正`, ''];
+    const nos = ARTS.map((a) => a.no).filter((no) => stars.has(no) || hasMine(no) || casesFor(no).some((c) => Store.get('cnote:' + c.id)));
+    if (!nos.length) out.push('（尚無書籤或筆記）');
+    let ch = null;
+    nos.forEach((no) => {
+      const a = ART.get(no);
+      if (a.ch !== ch) { ch = a.ch; out.push(`## ${chName(ch)}`, ''); }
+      out.push(`### ${label(no)}${stars.has(no) ? ' ★' : ''}`, '');
+      articlePlain(no).split('\n').forEach((l) => out.push('> ' + l));
+      out.push('');
+      const hl = Store.get('hl:' + no, []);
+      if (hl.length) out.push('**螢光標記**：' + hl.map((r) => `「${(a.lines[r.l] || { t: '' }).t.slice(r.s, r.e)}」`).join('、'), '');
+      const anns = Store.get('ann:' + no, []);
+      if (anns.length) { out.push('**條文註記**：'); anns.forEach((x) => out.push(`- 「${annQuote(no, x)}」：${x.t}`)); out.push(''); }
+      const note = Store.get('note:' + no);
+      if (note) out.push('**註記**：', '', note.trim(), '');
+      const cn = casesFor(no).filter((c) => Store.get('cnote:' + c.id));
+      if (cn.length) { out.push('**判解函釋筆記**：'); cn.forEach((c) => out.push(`- ${c.title}：${Store.get('cnote:' + c.id)}`)); out.push(''); }
+      const extra = [Store.get('ink:' + no) && '手寫筆記', Store.get('doodle:' + no) && '條文塗鴉'].filter(Boolean);
+      if (extra.length) out.push(`*（另有${extra.join('、')}，請在 App 中查看）*`, '');
+    });
+    const uc = Store.get('ucases', []);
+    if (uc.length) {
+      out.push('## 自訂判決／函釋', '');
+      uc.forEach((c) => {
+        out.push(`### ${TYPE_NAME[c.type] || '其他'}｜${c.title}${c.date ? `（${c.date}）` : ''}`, '');
+        if (c.topic) out.push(`**爭點**：${c.topic}`, '');
+        if (c.summary) out.push(c.summary, '');
+        out.push(`相關條文：${(c.arts || []).map(label).join('、')}`, '');
+        if (Store.get('cnote:' + c.id)) out.push(`**個人註記**：${Store.get('cnote:' + c.id)}`, '');
+      });
+    }
+    return out.join('\n');
+  }
+  function exportNotesMd() {
+    const d = new Date();
+    const name = `勞基法筆記-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.md`;
+    saveFile(name, notesMarkdown(), 'text/markdown', '可貼到「備忘錄」、Notion、Word 或任何 Markdown 編輯器。');
   }
 
   /* ---------- amendments view ---------- */
@@ -1232,14 +1474,14 @@
     v.innerHTML = `<div class="page-h"><h2>判解函釋</h2><span class="muted">大法官解釋 ${list.filter((c) => c.type === 'J').length}・判決 ${list.filter((c) => c.type === 'S').length}・函釋 ${list.filter((c) => c.type === 'A').length}${list.some((c) => c.type === 'O') ? '・其他 ' + list.filter((c) => c.type === 'O').length : ''}</span>
       <button class="btn primary" style="margin-left:auto" data-act="add">＋ 新增</button></div>
       <div class="chips">${[['all', '全部'], ['J', '大法官解釋'], ['S', '判決'], ['A', '函釋'], ['O', '其他'], ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
-      <div class="field"><input type="search" placeholder="在判解函釋中搜尋（字號、要旨、條號）" value="${esc(cvQuery)}"></div>
+      <div class="field"><input type="search" placeholder="在判解函釋中搜尋（字號、要旨、條號；空格分隔多個關鍵字）" value="${esc(cvQuery)}"></div>
       <div class="cv-list"></div>`;
     const box = $('.cv-list', v);
     const draw = () => {
       box.innerHTML = '';
       const q = cvQuery.trim();
       const shown = list.filter((c) => (cvFilter === 'all' || c.type === cvFilter || (cvFilter === 'u' && c.id.startsWith('u'))) &&
-        (!q || [c.title, c.summary, c.topic, c.date, ...(c.arts || []).map(label)].join(' ').includes(q)))
+        (!q || matchAll([c.title, c.summary, c.topic, c.date, Store.get('cnote:' + c.id, ''), ...(c.arts || []).map(label)].join(' '), q)))
         .sort((a, b) => (ORDER.get((a.arts || [])[0]) ?? 999) - (ORDER.get((b.arts || [])[0]) ?? 999) || caseSort(a, b));
       shown.forEach((c) => box.append(caseCard(c, { showArts: true, clamp: (c.summary || '').length > 220, hit: q })));
       if (!shown.length) box.append(h(`<div class="empty">沒有符合的資料</div>`));
@@ -1256,7 +1498,10 @@
     const stars = Store.get('stars', []);
     const noted = ARTS.filter((a) => hasMine(a.no));
     const ucases = Store.get('ucases', []);
-    v.innerHTML = `<div class="page-h"><h2>我的筆記</h2><span class="muted">書籤 ${stars.length}・有註記的條文 ${noted.length}・自訂判解 ${ucases.length}</span></div>`;
+    v.innerHTML = `<div class="page-h"><h2>我的筆記</h2><span class="muted">書籤 ${stars.length}・有註記的條文 ${noted.length}・自訂判解 ${ucases.length}</span>
+      <span class="row" style="margin-left:auto"><button class="btn" data-act="md">匯出筆記（Markdown）</button><button class="btn" data-act="copymd">複製筆記</button></span></div>`;
+    v.querySelector('[data-act=md]').onclick = exportNotesMd;
+    v.querySelector('[data-act=copymd]').onclick = () => copyText(notesMarkdown(), '已複製全部筆記');
     const sec = (t) => v.appendChild(h(`<h3 style="margin:18px 0 8px;font-size:16px;color:var(--ink-2)">${t}</h3>`));
     sec('★ 書籤');
     if (!stars.length) v.append(h(`<p class="muted">點條文右上角的星號即可加入書籤。</p>`));
@@ -1300,25 +1545,26 @@
     showView('search', false);
     $('#main').scrollTop = 0;
     const no = parseArtNo(q);
-    const snip = (t, i, n = 40) => {
-      const s = Math.max(0, i - n), e = Math.min(t.length, i + q.length + n);
+    // snippet around the first hit; with several keywords, show a window that covers as many as possible
+    const snip = (t, n = 40) => {
+      const hs = findHits(t, q);
+      const i = hs.length ? hs[0].s : 0;
+      const last = hs.filter((x) => x.e - i <= n * 3).pop();
+      const s = Math.max(0, i - n), e = Math.min(t.length, Math.max(last ? last.e : i, i + 4) + n);
       return (s ? '…' : '') + renderLineHTML(t.slice(s, e), { hits: findHits(t.slice(s, e), q) }) + (e < t.length ? '…' : '');
     };
     const ra = [], rn = [], rc = [];
     ARTS.forEach((a) => {
       const t = artText(a);
-      const i = t.toLowerCase().indexOf(q.toLowerCase());
-      if (i >= 0) ra.push({ no: a.no, html: snip(t, i), n: findHits(t, q).length });
+      if (matchAll(t, q)) ra.push({ no: a.no, html: snip(t), n: findHits(t, q).length });
       const note = [Store.get('note:' + a.no, ''), ...Store.get('ann:' + a.no, []).map((x) => x.t)].filter(Boolean).join('　');
-      const j = note.toLowerCase().indexOf(q.toLowerCase());
-      if (j >= 0) rn.push({ no: a.no, html: snip(note, j) });
+      if (note && matchAll(note, q)) rn.push({ no: a.no, html: snip(note) });
     });
     allCases().forEach((c) => {
       const t = [c.title, c.topic, c.summary, Store.get('cnote:' + c.id, '')].join('　');
-      const i = t.toLowerCase().indexOf(q.toLowerCase());
-      if (i >= 0) rc.push({ c, html: snip(t, i, 50) });
+      if (matchAll(t, q)) rc.push({ c, html: snip(t, 50) });
     });
-    v.innerHTML = `<div class="page-h"><h2>搜尋「${esc(q)}」</h2><span class="muted">條文 ${ra.length}・註記 ${rn.length}・判解函釋 ${rc.length}</span></div>`;
+    v.innerHTML = `<div class="page-h"><h2>搜尋「${esc(terms(q).join('」＋「'))}」</h2><span class="muted">條文 ${ra.length}・註記 ${rn.length}・判解函釋 ${rc.length}</span></div>`;
     if (no) v.append(h(`<div class="result" data-go="${no}" style="border-color:var(--accent-2)"><div class="r-h">跳至條號</div><div class="r-t"><b>${label(no)}</b>　${esc(artText(ART.get(no)).slice(0, 60))}…</div></div>`));
     const sec = (t) => v.appendChild(h(`<h3 style="margin:16px 0 8px;font-size:15px;color:var(--ink-2)">${t}</h3>`));
     if (ra.length) { sec('條文'); ra.forEach((r) => { const el = h(`<div class="result" data-go="${r.no}" data-hit="${esc(q)}"><div class="r-h">${label(r.no)}${r.n > 1 ? `（${r.n} 處）` : ''}</div><div class="r-t">${r.html}</div></div>`); v.append(el); }); }
@@ -1400,6 +1646,9 @@
       <div class="set-row"><span class="lbl">條文下顯示我的註記</span>${seg('showNotes', [[true, '顯示'], [false, '隱藏']])}</div>
       <div class="set-row"><span class="lbl">條文下顯示手寫筆記</span>${seg('showInk', [[true, '顯示'], [false, '隱藏']])}</div>
       <div class="set-row"><span class="lbl">條文內引用條號可點選</span>${seg('xref', [[true, '開'], [false, '關']])}</div>
+      <div class="set-row"><span class="lbl">點選引用條號時<small>預覽：先在小視窗看條文，不離開目前位置</small></span>${seg('peek', [[true, '預覽'], [false, '直接跳轉']])}</div>
+      <h4 style="margin:18px 0 6px">鍵盤快捷鍵（外接鍵盤）</h4>
+      <p class="muted" style="margin-top:0"><kbd>/</kbd> 或 <kbd>⌘K</kbd> 搜尋・<kbd>J</kbd> <kbd>K</kbd> 下一條／上一條・<kbd>B</kbd> 書籤目前條文・<kbd>[</kbd> 返回跳轉前位置・<kbd>Esc</kbd> 關閉</p>
       <h4 style="margin:18px 0 6px">備份與還原</h4>
       <p class="muted" style="margin-top:0">條文小字註記 ${cnt.ann} 則・註記本 ${cnt.note} 條・螢光 ${cnt.hl} 條・手寫 ${cnt.ink} 條・自訂判解 ${cnt.u} 則。資料只存在這台裝置的瀏覽器（${Store.mode === 'idb' ? 'IndexedDB' : Store.mode === 'ls' ? 'localStorage' : '暫存記憶體，關閉後會消失'}），建議定期匯出備份到「檔案」或 iCloud Drive。</p>
       <div class="row"><button class="btn primary" data-act="export">匯出備份</button><button class="btn" data-act="import">匯入備份</button><button class="btn danger" data-act="wipe">清除全部個人資料</button></div>
@@ -1447,12 +1696,18 @@
     const data = {};
     Store.keys().forEach((k) => { data[k] = Store.get(k); });
     const payload = { app: 'lsa-codex', version: 1, exported: new Date().toISOString(), data };
-    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const d = new Date();
     const name = `勞基法法典備份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
-    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+    saveFile(name, JSON.stringify(payload), 'application/json', '之後可用「匯入備份」選擇該檔案還原。');
+    Store.set('lastExport', Date.now());
+  }
+
+  // share sheet on iPad (save to Files / iCloud), download elsewhere, copy text in sandboxed viewers
+  function saveFile(name, text, mime, hint) {
+    const blob = new Blob([text], { type: mime });
+    const file = typeof File === 'function' ? new File([blob], name, { type: mime }) : null;
     const sandboxed = /claude|anthropic|usercontent/.test(location.hostname);
-    if (sandboxed) showExportText(JSON.stringify(payload), name);
+    if (sandboxed) showExportText(text, name, hint);
     else if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: name }).catch((e) => { if (e && e.name !== 'AbortError') download(); });
     } else download();
@@ -1462,7 +1717,6 @@
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
-    Store.set('lastExport', Date.now());
   }
 
   function importData(file) {
@@ -1503,11 +1757,11 @@
     });
   }
 
-  function showExportText(json, name) {
-    const body = h(`<div><p class="muted" style="margin-top:0">此環境無法直接下載檔案。請按「複製」後貼到「備忘錄」或存成 ${esc(name)}；之後可用「匯入備份」選擇該檔案還原。</p>
+  function showExportText(json, name, hint = '') {
+    const body = h(`<div><p class="muted" style="margin-top:0">此環境無法直接下載檔案。請按「複製」後貼到「備忘錄」或存成 ${esc(name)}。${esc(hint)}</p>
       <div class="field"><textarea id="exportText" readonly style="min-height:200px;font-family:ui-monospace,monospace;font-size:12px"></textarea></div></div>`);
     $('textarea', body).value = json;
-    openDialog('匯出備份', body, [{ text: '複製', cls: 'primary', fn: () => {
+    openDialog('匯出', body, [{ text: '複製', cls: 'primary', fn: () => {
       const ta = $('textarea', body);
       navigator.clipboard.writeText(json).then(() => toast('已複製'), () => { ta.focus(); ta.select(); toast('請手動全選複製'); });
       return false;
@@ -1541,20 +1795,73 @@
       if (e.key === 'Enter') {
         const no = parseArtNo(si.value);
         if (no) { si.value = ''; si.blur(); goArticle(no); }
-        else doSearch(si.value);
+        else { addSearchHist(si.value); doSearch(si.value); si.blur(); }
       }
-      if (e.key === 'Escape') { si.value = ''; doSearch(''); }
+      if (e.key === 'Escape') { si.value = ''; doSearch(''); si.blur(); }
+    });
+    si.addEventListener('focus', showSearchPop);
+    si.addEventListener('input', showSearchPop);
+    si.addEventListener('blur', () => setTimeout(showSearchPop, 150));
+    const pop = $('#searchPop');
+    pop.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the input
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.spGo) { si.blur(); pop.hidden = true; goArticle(b.dataset.spGo); }
+      if (b.dataset.spQ) { si.value = b.dataset.spQ; addSearchHist(si.value); doSearch(si.value); si.blur(); }
+      if (b.dataset.spClear) { Store.del('qhist'); showSearchPop(); }
+    });
+
+    $('#btnCloze').onclick = () => setCloze(!document.body.classList.contains('cloze'));
+    $('#btnBack').onclick = (e) => { if (e.target.closest('[data-x]')) Nav.clear(); else Nav.back(); };
+    $('#btnTop').onclick = () => { $('#main').scrollTop = 0; };
+    const main = $('#main'), prog = $('#progress'), topBtn = $('#btnTop');
+    const onScroll = () => {
+      const max = main.scrollHeight - main.clientHeight;
+      prog.style.transform = `scaleX(${max > 0 ? main.scrollTop / max : 0})`;
+      topBtn.hidden = main.scrollTop < 1500;
+      if (peekAnchored) closePeek();
+    };
+    main.addEventListener('scroll', onScroll, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closePeek(); $('#searchPop').hidden = true; document.body.classList.remove('toc-open'); return; }
+      const tg = e.target;
+      if (tg.closest && tg.closest('input, textarea, select, [contenteditable]')) return;
+      if ($('#dlg').open || $('#ask').open) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); si.focus(); si.select(); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === '/') { e.preventDefault(); si.focus(); }
+      else if (k === 'j') Nav.step(1);
+      else if (k === 'k') Nav.step(-1);
+      else if (k === '[') Nav.back();
+      else if (k === 'b' && curView === 'law' && curTop) toggleStar(curTop);
     });
 
     document.addEventListener('click', (e) => {
       const t = e.target;
+      if (t.closest('#peek')) return;
+      if (!peek.hidden && !t.closest('.xref')) closePeek();
+      // 背誦模式: tap a blank to reveal / hide it
+      if (document.body.classList.contains('cloze')) {
+        const m = t.closest('.art-body mark.h:not(.h-hit)');
+        if (m) { m.classList.toggle('rev'); return; }
+      }
+      // cross reference inside an article: preview it in place
+      const xr = t.closest('.art-body .xref[data-go]');
+      if (xr && S.peek) { e.preventDefault(); openPeek(xr.dataset.go, xr); return; }
+      const lf = t.closest('[data-lf]');
+      if (lf) { setLawFilter(lf.dataset.lf); return; }
+      const nv = t.closest('[data-nav]');
+      if (nv) { Nav.step(+nv.dataset.nav); return; }
       // navigation
       const go = t.closest('[data-go]');
       if (go && !t.closest('.toc') && go.dataset.go) {
         e.preventDefault();
         const hit = go.dataset.hit;
-        if (go.closest('#view-search')) $('#search').value = '';
-        goArticle(go.dataset.go, { hit, tab: go.dataset.tab, smooth: !!go.closest('.art-body') });
+        if (go.closest('#view-search')) { addSearchHist($('#search').value); $('#search').value = ''; }
+        goArticle(go.dataset.go, { hit, tab: go.dataset.tab, smooth: !!go.closest('.art-body'), remember: !!go.closest('.art-body') });
         return;
       }
       if (go && t.closest('.toc')) { goArticle(go.dataset.go); return; }
@@ -1563,15 +1870,8 @@
       if (art) {
         const no = art.dataset.no;
         const act = t.closest('[data-act]')?.dataset.act;
-        if (act === 'star') {
-          const st = new Set(Store.get('stars', []));
-          st.has(no) ? st.delete(no) : st.add(no);
-          Store.set('stars', sortNos([...st]));
-          t.closest('[data-act]').classList.toggle('on', st.has(no));
-          updateTocMarks();
-          toast(st.has(no) ? `已加入書籤：${label(no)}` : '已移除書籤');
-          return;
-        }
+        if (act === 'star') { toggleStar(no); return; }
+        if (act === 'copy') { copyArticle(no); return; }
         if (act === 'detail') { openDetail.has(no) ? setDetail(no, null) : setDetail(no, 'note'); return; }
         if (act === 'open-note') { setDetail(no, 'note'); return; }
         if (act === 'open-ink') { setDetail(no, 'ink'); return; }
@@ -1642,6 +1942,6 @@
   }
 
   // expose for tests
-  window.__LSA = { diffChars, cn2n, parseArtNo, Store, xrefs };
+  window.__LSA = { diffChars, cn2n, parseArtNo, Store, xrefs, findHits, notesMarkdown };
   boot();
 })();
