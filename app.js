@@ -489,9 +489,9 @@
     const built = (D.reasons || {})[k];
     const mine = Store.get('reason:' + k);
     const el = h(`<div class="reason">
-      <div class="reason-h"><b>修正理由</b><span class="muted">${rocDate(date)}・${label(no)}</span>
+      <div class="reason-h"><b>${date === D.amendments[0].date ? '立法理由' : '修正理由'}</b><span class="muted">${rocDate(date)}・${label(no)}</span>
         <button class="btn small" data-act="edit-reason">${mine ? '編輯我的理由註記' : '＋ 自行補充'}</button></div>
-      ${built ? `<div class="reason-t">${esc(built.text)}</div><div class="muted">資料來源：${esc(built.src || '立法院')}</div>` : ''}
+      ${built ? `<div class="reason-t">${esc(built.text)}</div>${/^照.*(?:修正動議|審查會|協商).*通過/.test(built.text) ? '<div class="muted">說明：此條於院會依修正動議或協商條文通過，立法院紀錄未另附說明；可參考同次修法其他條文或委員會審查報告。</div>' : ''}<div class="muted">資料來源：${esc(built.src || '立法院')}</div>` : ''}
       ${mine ? `<div class="reason-t mine">${esc(mine.text)}</div>${mine.src ? `<div class="muted">出處：${esc(mine.src)}</div>` : ''}` : ''}
       ${!built && !mine ? '<div class="muted">尚未收錄。可按「自行補充」貼上立法院公報或法律系統中的修正理由。</div>' : ''}
     </div>`);
@@ -521,7 +521,8 @@
   function panelHist(panel, no) {
     const vs = versionsOf(no);
     if (vs.length === 1) {
-      panel.append(h(`<p class="muted">${label(no)}自民國 73 年 7 月 30 日制定公布以來未曾修正。</p>`), reasonBlock(vs[0].date, no));
+      const since = vs[0].kind === '增訂' ? `於民國 ${rocDate(vs[0].date)} 增訂` : '自民國 73 年 7 月 30 日制定公布';
+      panel.append(h(`<p class="muted">${label(no)}${since}以來未曾修正。</p>`), reasonBlock(vs[0].date, no));
       return;
     }
     const tl = h(`<ul class="timeline"></ul>`);
