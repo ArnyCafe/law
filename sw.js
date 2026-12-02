@@ -1,8 +1,8 @@
 /* 離線快取：首次開啟後在背景下載全部法規，之後即可離線使用；有網路時背景更新 */
 importScripts('data/laws/catalog.js'); // self.LAW_CATALOG
-const CACHE = 'six-codes-v1';
+const CACHE = 'six-codes-v2';
 const CORE = ['./', 'index.html', 'app.css', 'app.js', 'data/laws/catalog.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-const LAWS = self.LAW_CATALOG.cats.flatMap((c) => c.laws.map((l) => `data/laws/${l.id}.js`));
+const LAWS = self.LAW_CATALOG.cats.flatMap((c) => c.laws.flatMap((l) => [`data/laws/${l.id}.js`, ...(l.hist ? [`data/laws/${l.id}.hist.js`] : [])]));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {

@@ -507,3 +507,25 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 1px 5px; border: 1px soli
 .deid-hits td:first-child { white-space: nowrap; color: var(--ink-2); }
 .deid-ck { display: flex; margin: -6px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 .deid-ck input { flex: none; }
+
+/* ---------- 沿革・理由 ---------- */
+.hist-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; }
+.hist-h h4 { margin: 0; }
+.vers { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.ver { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--paper); }
+.ver.cur { border-color: var(--accent-2); }
+.ver-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ver-h .linkish { margin-left: auto; color: var(--accent-2); background: none; border: 0; padding: 0; font-size: 13px; }
+.ver-r { margin-top: 8px; padding: 8px 12px; border-left: 3px solid var(--amber); background: var(--amber-soft); border-radius: 0 8px 8px 0; }
+.vr-h { font-size: 12.5px; font-weight: 700; color: var(--amber); margin-bottom: 2px; }
+.vr-t { font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; font-family: var(--law-font); }
+.ver-r .muted { font-size: 13px; }
+.ver-t { margin-top: 8px; }
+.ver-t summary { cursor: pointer; font-size: 13px; color: var(--accent-2); }
+.ver-body { margin-top: 6px; font-family: var(--law-font); font-size: calc(var(--fs) * .84); line-height: 1.8; }
+.ver-body p, .ver-ly p { margin: 0 0 .2em; }
+.ver-body p.item, .ver-ly p.item { padding-left: 2em; text-indent: -2em; }
+.ver-body p.sub, .ver-ly p.sub { padding-left: 3em; text-indent: -2.4em; }
+.ver-ly { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); font-family: var(--law-font); font-size: calc(var(--fs) * .78); color: var(--ink-2); line-height: 1.7; }
+.ver-ly .muted { display: block; font-family: inherit; font-size: 12px; margin-bottom: 4px; }
+.am-r { margin: 8px 0 4px; }

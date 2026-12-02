@@ -126,6 +126,47 @@ def lsa(base):
     return base
 
 
+LY = os.path.join(ROOT, 'data', 'raw', 'ly')
+HALF_ITEM = re.compile(r'^\(([一二三四五六七八九十百]+)\)')
+
+
+def norm_text(lines):
+    return re.sub(r'[\s\u3000]', '', ''.join(l['t'] for l in lines))
+
+
+def history(law):
+    """data/raw/ly/<pcode>.json (tools/parse_ly.py) → every version of every article with its reason.
+
+    The latest version is shown with the official current text (全國法規資料庫); when the 立法院 transcription
+    differs (mostly punctuation or 之／身份 in the 1929-30 text of 民法) the version keeps a flag `ly`.
+    """
+    path = os.path.join(LY, law['id'] + '.json')
+    if not os.path.exists(path):
+        return None
+    src = json.load(open(path, encoding='utf-8'))['articles']
+    cur = {a['no']: a for a in law['articles']}
+    arts, differ = {}, 0
+    for no, vs in src.items():
+        out = []
+        for v in vs:
+            lines = []
+            for l in v.get('lines', []):
+                t = HALF_ITEM.sub(r'（\1）', l['t'])
+                lines.append({'i': 4 if ITEM.match(t) else 6 if SUB.match(t) else 0, 't': t})
+            x = {'d': v['d'], 'k': v['k'], 'lines': lines}
+            if v.get('r'):
+                x['r'] = v['r']
+            out.append(x)
+        if no in cur and out and norm_text(out[-1]['lines']) != norm_text(cur[no]['lines']):
+            out[-1]['ly'] = out[-1]['lines']  # 立法院資料庫錄載文字
+            out[-1]['lines'] = cur[no]['lines']
+            differ += 1
+        arts[no] = out
+    print('    沿革：%d 條、%d 個版本、%d 則理由（%d 條現行文字與立法院錄載略異）' % (
+        len(arts), sum(len(v) for v in arts.values()), sum(1 for v in arts.values() for x in v if 'r' in x), differ))
+    return {'source': '立法院法律系統「法條沿革」', 'arts': arts}
+
+
 def main(api_path):
     data = json.load(open(api_path, encoding='utf-8-sig'))
     by = {l['LawName']: l for l in data['Laws']}
@@ -143,6 +184,12 @@ def main(api_path):
                  '(self.LAWS = self.LAWS || {})[%s] = %s;\n' % (json.dumps(pid), json.dumps(law, ensure_ascii=False, separators=(',', ':')))
             open(os.path.join(OUT, pid + '.js'), 'w', encoding='utf-8').write(js)
             entries.append({'id': pid, 'name': law['name'], 'short': law['short'], 'n': len(law['articles']), 'modified': law['modified'], 'size': len(js.encode())})
+            hist = history(law)
+            if hist:
+                hj = '/* 由 tools/build_laws.py 產生，請勿手動修改。資料來源：立法院法律系統 */\n' \
+                     '(self.LAW_HIST = self.LAW_HIST || {})[%s] = %s;\n' % (json.dumps(pid), json.dumps(hist, ensure_ascii=False, separators=(',', ':')))
+                open(os.path.join(OUT, pid + '.hist.js'), 'w', encoding='utf-8').write(hj)
+                entries[-1]['hist'] = True
             print('%-14s %-22s %5d 條 %7d bytes' % (pid, name, len(law['articles']), len(js.encode())))
         cats.append({'name': cat, 'laws': entries})
     ids = {e['name']: e['id'] for c in cats for e in c['laws']}
