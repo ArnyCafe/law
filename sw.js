@@ -1,9 +1,15 @@
-/* 離線快取：首次開啟後即可離線使用；有網路時背景更新 */
-const CACHE = 'lsa-codex-v4';
-const ASSETS = ['./', 'index.html', 'app.css', 'app.js', 'data/lsa-data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+/* 離線快取：首次開啟後在背景下載全部法規，之後即可離線使用；有網路時背景更新 */
+importScripts('data/laws/catalog.js'); // self.LAW_CATALOG
+const CACHE = 'six-codes-v1';
+const CORE = ['./', 'index.html', 'app.css', 'app.js', 'data/laws/catalog.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const LAWS = self.LAW_CATALOG.cats.flatMap((c) => c.laws.map((l) => `data/laws/${l.id}.js`));
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await c.addAll(CORE);
+    // laws one by one so a single failure does not abort the install
+    await Promise.all(LAWS.map((u) => c.add(u).catch(() => {})));
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

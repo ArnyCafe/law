@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>勞基法法典</title>
-<meta name="description" content="勞動基準法條文、註記、手寫筆記、判決、函釋、大法官解釋與新舊條文對照（iPad 最佳化，可離線使用）">
+<title>六法全書</title>
+<meta name="description" content="常用六法：憲法、民法、刑法、行政法、訴訟法、勞動法。可在條文上螢光、註記、手寫與 Apple Pencil 塗鴉（iPhone／iPad 最佳化，可離線使用）">
 <meta name="theme-color" content="#1f3a5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="勞基法典">
+<meta name="apple-mobile-web-app-title" content="六法全書">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,16 +20,17 @@
   <button class="icon-btn" id="btnToc" aria-label="目錄" title="目錄">
     <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>
-  <div class="brand">
-    <span class="brand-title">勞動基準法</span>
+  <button class="brand" id="btnLaw" title="切換法規（書架）">
+    <span class="brand-title" id="brandTitle">六法全書</span>
     <span class="brand-sub" id="brandSub"></span>
-  </div>
+  </button>
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" class="search-ico"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
-    <input id="search" type="search" placeholder="搜尋條文、註記、判解，或輸入條號（如 24、9-1）" autocomplete="off" enterkeyhint="search">
+    <input id="search" type="search" placeholder="搜尋條文、註記，或條號（184、民法184）" autocomplete="off" enterkeyhint="search">
     <div id="searchPop" class="search-pop" hidden></div>
   </div>
   <nav class="views" role="tablist">
+    <button class="view-btn" data-view="lib">書架</button>
     <button class="view-btn active" data-view="law">條文</button>
     <button class="view-btn" data-view="amend">修法沿革</button>
     <button class="view-btn" data-view="cases">判解函釋</button>
@@ -51,7 +52,7 @@
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     <div class="side-head">
-      <span>目錄</span>
+      <span id="tocTitle">目錄</span>
       <button class="text-btn" id="btnCollapseAll">全部收合</button>
     </div>
     <div id="toc" class="toc"></div>
@@ -59,6 +60,7 @@
   <div class="scrim" id="scrim"></div>
 
   <main id="main" class="main">
+    <section id="view-lib" class="view"></section>
     <section id="view-law" class="view active"></section>
     <section id="view-amend" class="view"></section>
     <section id="view-cases" class="view"></section>
@@ -95,7 +97,7 @@
 <dialog id="ask" class="dlg" style="width:min(440px,92vw)"></dialog>
 <div id="toast" class="toast" hidden></div>
 
-<script src="data/lsa-data.js"></script>
+<script src="data/laws/catalog.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

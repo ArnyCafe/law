@@ -1,7 +1,7 @@
 {
-  "name": "勞基法法典",
-  "short_name": "勞基法典",
-  "description": "勞動基準法條文、註記、手寫筆記、判決函釋與新舊條文對照",
+  "name": "六法全書",
+  "short_name": "六法全書",
+  "description": "常用六法：可註記、手寫、塗鴉的離線法典",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",

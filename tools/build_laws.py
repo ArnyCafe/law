@@ -1,0 +1,155 @@
+"""Build the six-codes library: data/laws/<pcode>.js + data/laws/catalog.js
+
+Source: 全國法規資料庫 open data, all current laws in one file
+  curl -o ChLaw.zip https://law.moj.gov.tw/api/Ch/Law/JSON && unzip ChLaw.zip   # -> ChLaw.json
+
+Usage: python3 -I tools/build_laws.py path/to/ChLaw.json
+
+勞動基準法 (N0030001) keeps the richer data of data/lsa-data.js (article-by-article
+amendment history, 大法官解釋, curated 判決 / 函釋); its text is identical to the API's.
+"""
+import json, os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'data', 'laws')
+
+# category -> [(law name, short name used in the UI or None)]
+CATALOG = [
+    ('憲法', [('中華民國憲法', '憲法'), ('中華民國憲法增修條文', '憲法增修條文'), ('憲法訴訟法', None)]),
+    ('民事法', [('民法', None), ('消費者保護法', '消保法'), ('涉外民事法律適用法', '涉外民事法'), ('公司法', None), ('土地法', None), ('公寓大廈管理條例', '公寓大廈條例')]),
+    ('刑事法', [('中華民國刑法', '刑法'), ('毒品危害防制條例', '毒品條例'), ('貪污治罪條例', '貪污條例'), ('洗錢防制法', None), ('跟蹤騷擾防制法', '跟騷法')]),
+    ('行政法', [('行政程序法', None), ('行政罰法', None), ('行政執行法', None), ('訴願法', None), ('國家賠償法', None), ('政府資訊公開法', None), ('地方制度法', None), ('個人資料保護法', '個資法')]),
+    ('訴訟法', [('民事訴訟法', '民訴法'), ('刑事訴訟法', '刑訴法'), ('行政訴訟法', '行訴法'), ('強制執行法', None), ('非訟事件法', None), ('家事事件法', None), ('勞動事件法', None)]),
+    ('勞動法', [('勞動基準法', '勞基法'), ('勞工退休金條例', '勞退條例'), ('勞工保險條例', '勞保條例'), ('勞工職業災害保險及保護法', '災保法'), ('職業安全衛生法', '職安法'), ('性別平等工作法', '性平工作法'), ('勞資爭議處理法', None), ('工會法', None), ('團體協約法', None), ('就業服務法', '就服法'), ('大量解僱勞工保護法', '大解法')]),
+]
+# how other statutes refer to these laws in their text (besides the full name)
+ALIASES = {'刑法': '中華民國刑法', '憲法': '中華民國憲法', '憲法增修條文': '中華民國憲法增修條文'}
+
+LV = {'編': 1, '章': 2, '節': 3, '款': 4, '目': 5}
+CH_RE = re.compile(r'^第\s*[一二三四五六七八九十百〇零]+\s*(編|章|節|款|目)')
+ITEM = re.compile(r'^[一二三四五六七八九十百]+、')
+SUB = re.compile(r'^（[一二三四五六七八九十百]+）')
+
+
+def chapter(raw):
+    t = re.sub(r'\s+', ' ', raw.strip())
+    # 「第 一 編 總則」→「第一編 總則」, 「第 四 章 之 一」→「第四章之一」
+    t = re.sub(r'第 (\S+) (編|章|節|款|目)(?: 之 (\S+))?', lambda m: '第%s%s%s' % (m.group(1), m.group(2), '之' + m.group(3) if m.group(3) else ''), t)
+    t = re.sub(r'(編|章|節|款|目)之 (\S)', r'\1之\2', t)
+    m = CH_RE.match(t)
+    lv = LV[m.group(1)] if m else (len(raw) - len(raw.lstrip(' '))) // 3 + 1
+    return {'t': t, 'lv': lv}
+
+
+def lines(content):
+    out = []
+    for r in content.replace('\r\n', '\n').split('\n'):
+        r = r.strip()
+        if not r:
+            continue
+        i = 4 if ITEM.match(r) else 6 if SUB.match(r) else 0
+        out.append({'i': i, 't': r})
+    return out
+
+
+def expand(part):
+    """'30-1' -> ['30-1']; '1092～1101' -> ['1092'..'1101']; '165-1～165-4' -> [...]"""
+    if '～' not in part:
+        return [part] if re.fullmatch(r'\d+(?:-\d+)?', part) else []
+    a, b = part.split('～', 1)
+    if re.fullmatch(r'\d+', a) and re.fullmatch(r'\d+', b) and int(b) - int(a) < 400:
+        return [str(i) for i in range(int(a), int(b) + 1)]
+    ma, mb = re.fullmatch(r'(\d+)-(\d+)', a), re.fullmatch(r'(\d+)-(\d+)', b)
+    if ma and mb and ma.group(1) == mb.group(1):
+        return ['%s-%d' % (ma.group(1), i) for i in range(int(ma.group(2)), int(mb.group(2)) + 1)]
+    return [x for x in (a, b) if re.fullmatch(r'\d+(?:-\d+)?', x)]
+
+
+def histories(raw):
+    """Split the official history note into entries and find the articles each one names."""
+    items, cur = [], None
+    for r in (raw or '').replace('\r\n', '\n').split('\n'):
+        m = re.match(r'^\s*(\d+)\.\s*(.*)$', r)
+        if m:
+            cur = [m.group(2).strip()]
+            items.append(cur)
+        elif cur is not None:
+            # a second decree inside the same entry starts on its own line
+            cur.append(('\n' if re.match(r'^\s*中華民國', r) else '') + r.strip())
+        elif r.strip():
+            cur = [r.strip()]
+            items.append(cur)
+    out = []
+    for parts in items:
+        # the source hard-wraps lines, even in the middle of numbers: join without spaces
+        joined = ''.join(parts)
+        t = re.sub(r'(?<=[　-鿿，；、。）])[ \t]+|[ \t]+(?=[　-鿿，；、。（])', '', joined)
+        t = re.sub(r'[ \t]{2,}', ' ', t).strip()
+        compact = re.sub(r'\s+', '', joined)
+        nos = []
+        for seg in re.findall(r'第([0-9\-～、]+)條', compact):
+            for p in seg.split('、'):
+                nos += expand(p)
+        out.append({'t': t, 'nos': sorted(set(nos), key=lambda x: [int(y) for y in x.split('-')])})
+    return out
+
+
+def from_api(l, short, cat):
+    chapters, arts, c = [], [], -1
+    for a in l['LawArticles']:
+        if a['ArticleType'] == 'C':
+            chapters.append(chapter(a['ArticleContent']))
+            c = len(chapters) - 1
+        elif a['ArticleType'] == 'A':
+            no = re.sub(r'[第條\s]', '', a['ArticleNo'])
+            arts.append({'no': no, 'c': c, 'lines': lines(a['ArticleContent'])})
+    return {
+        'id': l['LawURL'].split('pcode=')[1], 'name': l['LawName'], 'short': short or l['LawName'], 'cat': cat,
+        'modified': l['LawModifiedDate'], 'url': l['LawURL'], 'en': l.get('EngLawName', ''),
+        'effNote': re.sub(r'\s*\r\n\s*', '', l.get('LawEffectiveNote') or ''),
+        'histories': histories(l.get('LawHistories')), 'chapters': chapters, 'articles': arts,
+    }
+
+
+def lsa(base):
+    """勞動基準法 from data/lsa-data.js (keeps amendment diff, interpretations, cases)."""
+    s = open(os.path.join(ROOT, 'data', 'lsa-data.js'), encoding='utf-8').read()
+    d = json.loads(s[s.index('{'):s.rstrip().rstrip(';').rindex('}') + 1])
+    chs = [chapter(t) for t in d['chapters']]
+    idx = {t: i for i, t in enumerate(d['chapters'])}
+    base = dict(base)
+    base['articles'] = [{'no': a['no'], 'c': idx.get(a['ch'], -1), 'lines': a['lines']} for a in d['articles']]
+    base['chapters'] = chs
+    base['amendments'] = d['amendments']
+    base['interps'] = d['interps']
+    base['cases'] = d.get('cases', [])
+    return base
+
+
+def main(api_path):
+    data = json.load(open(api_path, encoding='utf-8-sig'))
+    by = {l['LawName']: l for l in data['Laws']}
+    os.makedirs(OUT, exist_ok=True)
+    cats, aliases = [], dict(ALIASES)
+    for cat, laws in CATALOG:
+        entries = []
+        for name, short in laws:
+            law = from_api(by[name], short, cat)
+            if law['id'] == 'N0030001':
+                law = lsa(law)
+            aliases[name] = name
+            pid = law['id']
+            js = '/* 由 tools/build_laws.py 產生，請勿手動修改。資料來源：全國法規資料庫 */\n' \
+                 '(self.LAWS = self.LAWS || {})[%s] = %s;\n' % (json.dumps(pid), json.dumps(law, ensure_ascii=False, separators=(',', ':')))
+            open(os.path.join(OUT, pid + '.js'), 'w', encoding='utf-8').write(js)
+            entries.append({'id': pid, 'name': law['name'], 'short': law['short'], 'n': len(law['articles']), 'modified': law['modified'], 'size': len(js.encode())})
+            print('%-14s %-22s %5d 條 %7d bytes' % (pid, name, len(law['articles']), len(js.encode())))
+        cats.append({'name': cat, 'laws': entries})
+    ids = {e['name']: e['id'] for c in cats for e in c['laws']}
+    catalog = {'updated': data.get('UpdateDate', ''), 'cats': cats, 'aliases': {k: ids[v] for k, v in aliases.items()}}
+    open(os.path.join(OUT, 'catalog.js'), 'w', encoding='utf-8').write(
+        '/* 由 tools/build_laws.py 產生，請勿手動修改 */\nself.LAW_CATALOG = %s;\n' % json.dumps(catalog, ensure_ascii=False, separators=(',', ':')))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
