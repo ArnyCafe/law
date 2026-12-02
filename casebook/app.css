@@ -325,3 +325,39 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .print-root .paper.letter { padding: 0; margin: 0; break-after: page; page-break-after: always; }
   .print-root .paper.letter:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* 法律顧問證書 */
+.cert-ed { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cert-ed .ed-pv { position: sticky; top: 0; }
+@media (max-width: 1000px) { .cert-ed { grid-template-columns: 1fr; } .cert-ed .ed-pv { position: static; } }
+.cert { position: relative; width: 297mm; height: 210mm; margin: 0 auto; overflow: hidden; color: #1a1a1a; box-shadow: 0 2px 14px rgba(0,0,0,.2); color-scheme: light;
+  font-family: "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "STKaiti", serif; }
+.cert.port { width: 210mm; height: 297mm; }
+.cert-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cert-in { position: absolute; inset: 26mm 32mm 24mm; display: flex; flex-direction: column; align-items: center; }
+.cert.port .cert-in { inset: 30mm 26mm 28mm; }
+.cert-no { align-self: flex-end; font-size: 11pt; color: var(--ci); }
+.cert-title { font-family: "Songti TC", "STSong", "Noto Serif TC", "PMingLiU", serif; font-weight: 700; font-size: 38pt; letter-spacing: .45em; text-indent: .45em; color: var(--ci); margin-top: 2mm; line-height: 1.2; }
+.cert.port .cert-title { margin-top: 12mm; }
+.cert-en { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 13pt; letter-spacing: .12em; color: var(--ca); margin-top: 1mm; }
+.cert-orn { display: flex; align-items: center; gap: 3mm; color: var(--ca); margin: 4mm 0 6mm; font-size: 8pt; }
+.cert-orn i { display: block; width: 32mm; height: 0; border-top: .5pt solid var(--ca); }
+.cert-body { width: 100%; max-width: 205mm; font-size: 18pt; line-height: 2.05; }
+.cert.port .cert-body { margin-top: 10mm; }
+.cert-body p { margin: 0; text-indent: 2em; text-align: justify; }
+.cert-body b { color: var(--ci); font-weight: 700; white-space: nowrap; }
+.cert-sp { flex: 1; }
+.cert-foot { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 10mm; }
+.cert-contact { font-size: 9.5pt; color: #555; max-width: 45%; }
+.cert-issuer { position: relative; font-size: 16pt; line-height: 1.8; text-align: right; padding-right: 30mm; min-height: 26mm; }
+.cert-issuer b { font-weight: 700; color: #1a1a1a; }
+.cert-seal { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 27mm; height: 27mm; object-fit: contain; mix-blend-mode: multiply; }
+.cert-seal.ph { border: 1.2pt dashed #c0392b; color: #c0392b; display: grid; place-items: center; font-size: 10pt; border-radius: 2mm; opacity: .7; }
+.cert-date { width: 100%; max-width: 205mm; display: flex; justify-content: space-between; font-size: 16pt; margin-top: 5mm; }
+@media print {
+  .print-root .cert { box-shadow: none; zoom: 1 !important; }
+  .print-root .cert.land { width: 297mm; height: 209.5mm; }
+  .print-root .cert.port { width: 210mm; height: 296.5mm; }
+  .print-root .cert-seal.ph { display: none; }
+  .cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

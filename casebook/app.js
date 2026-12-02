@@ -747,8 +747,7 @@
   function fitPv() {
     const pv = $('#pv');
     if (!pv || !pv.clientWidth) return;
-    const z = Math.min(1, (pv.clientWidth - 32) / 794).toFixed(3);
-    $$('.paper', pv).forEach((paper) => { paper.style.zoom = z; });
+    $$('.paper, .cert', pv).forEach((el) => { el.style.zoom = Math.min(1, (pv.clientWidth - 32) / (+el.dataset.w || 794)).toFixed(3); });
   }
   window.addEventListener('resize', debounce(fitPv, 150));
   function insertAtCursor(ta, text) {
@@ -989,6 +988,197 @@
   }
 
   /* ================================================================== *
+   * 法律顧問證書／聘書產生器
+   * ================================================================== */
+  const CERT_THEMES = {
+    navy: { n: '藏青・金', ink: '#1d3557', acc: '#a8873a', paper: '#fffdf7' },
+    wine: { n: '酒紅・金', ink: '#6e1a26', acc: '#a8873a', paper: '#fffcf6' },
+    green: { n: '墨綠・金', ink: '#1f4d3a', acc: '#a8873a', paper: '#fdfdf7' },
+    ink: { n: '黑白（省墨）', ink: '#1a1a1a', acc: '#6b6b6b', paper: '#ffffff' },
+  };
+  const CERT_PRESETS = {
+    cert: { title: '法律顧問證書', en: 'Certificate of Legal Counsel',
+      body: '茲證明{客戶}聘請本所{律師}擔任常年法律顧問，聘期自{起日}起至{迄日}止，提供法律諮詢、契約審閱及其他法律服務。\n特此證明。',
+      issuer: '{事務所}\n主持律師　{主持律師}' },
+    appoint: { title: '聘　書', en: 'Letter of Appointment',
+      body: '茲敦聘{律師}為本公司常年法律顧問，聘期自{起日}起至{迄日}止。\n此聘。',
+      issuer: '{客戶}\n負責人　○○○' },
+  };
+  const rocFull = (s) => (isDate(s) ? '中華民國' + roc(s) : '中華民國　年　月　日');
+  function certDefaults(r) {
+    const st = S.get(); const y = +today().slice(0, 4) - 1911;
+    const seq = DB.all('retainer').filter((x) => x.cert && String(x.cert.no || '').includes(`第${y}`)).length + 1;
+    const pre = CERT_PRESETS.cert;
+    return { style: 'cert', title: pre.title, en: pre.en, showEn: true, body: pre.body, issuer: pre.issuer,
+      no: `${st.certPrefix || '律顧'}字第${y}${String(seq).padStart(3, '0')}號`,
+      lawyers: lawyerName(st.lawyer || '○○○'), date: today(), theme: 'navy', orient: 'landscape', showSeal: true, showContact: true };
+  }
+  function certFill(tpl, r, c) {
+    const st = S.get();
+    const map = { 客戶: r.client || '○○○', 律師: c.lawyers || '', 起日: rocFull(r.start), 迄日: rocFull(r.end), 事務所: st.firm || '○○法律事務所', 主持律師: lawyerName(st.lawyer || '○○○') };
+    return esc(String(tpl || '')).replace(/\{(客戶|律師|起日|迄日|事務所|主持律師)\}/g, (m, k) => `<b>${esc(map[k])}</b>`);
+  }
+  /* guilloche frame, rosettes and watermark — units are mm */
+  function certSVG(T, W, H) {
+    const f = (n) => n.toFixed(2);
+    let s = `<svg class="cert-bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`;
+    s += `<rect width="${W}" height="${H}" fill="${T.paper}"/>`;
+    s += `<rect x="7" y="7" width="${W - 14}" height="${H - 14}" fill="none" stroke="${T.ink}" stroke-width="1.1"/>`;
+    s += `<rect x="8.6" y="8.6" width="${W - 17.2}" height="${H - 17.2}" fill="none" stroke="${T.acc}" stroke-width=".3"/>`;
+    // guilloche band around a rectangle at inset m, amplitude a
+    const m = 13, a = 2.6, rw = W - 2 * m, rh = H - 2 * m, P = 2 * (rw + rh);
+    const per = P / Math.round(P / 7);
+    const at = (t) => { // point + inward normal on the rect perimeter
+      if (t < rw) return [m + t, m, 0, 1];
+      if (t < rw + rh) return [W - m, m + t - rw, -1, 0];
+      if (t < 2 * rw + rh) return [W - m - (t - rw - rh), H - m, 0, -1];
+      return [m, H - m - (t - 2 * rw - rh), 1, 0];
+    };
+    for (let k = 0; k < 6; k++) {
+      let d = '';
+      for (let t = 0; t <= P; t += 0.6) {
+        const [x, y, nx, ny] = at(Math.min(t, P - 0.001));
+        const o = a * Math.sin((2 * Math.PI * t) / per + (k * Math.PI) / 3) * (0.55 + 0.45 * Math.cos((2 * Math.PI * t) / (per * 3) + k));
+        d += `${t ? 'L' : 'M'}${f(x + nx * o)} ${f(y + ny * o)}`;
+      }
+      s += `<path d="${d}Z" fill="none" stroke="${k % 2 ? T.acc : T.ink}" stroke-width=".18" opacity="${k % 2 ? 0.9 : 0.55}"/>`;
+    }
+    s += `<rect x="17.5" y="17.5" width="${W - 35}" height="${H - 35}" fill="none" stroke="${T.acc}" stroke-width=".5"/>`;
+    s += `<rect x="18.7" y="18.7" width="${W - 37.4}" height="${H - 37.4}" fill="none" stroke="${T.ink}" stroke-width=".25"/>`;
+    const rosette = (cx, cy, R, amp, n, layers, col, sw, op = 1) => {
+      let out = '';
+      for (let j = 0; j < layers; j++) {
+        let d = '';
+        for (let i = 0; i <= 360; i++) {
+          const th = (i / 360) * 2 * Math.PI;
+          const r = R + amp * Math.sin(n * th + (j * Math.PI * 2) / layers / n * 2.5);
+          d += `${i ? 'L' : 'M'}${f(cx + r * Math.cos(th))} ${f(cy + r * Math.sin(th))}`;
+        }
+        out += `<path d="${d}Z" fill="none" stroke="${col}" stroke-width="${sw}" opacity="${op}"/>`;
+      }
+      return out;
+    };
+    [[m, m], [W - m, m], [m, H - m], [W - m, H - m]].forEach(([x, y]) => {
+      s += `<circle cx="${x}" cy="${y}" r="7.4" fill="${T.paper}" stroke="${T.ink}" stroke-width=".4"/>`;
+      s += rosette(x, y, 4.6, 1.6, 9, 4, T.acc, 0.22);
+      s += `<circle cx="${x}" cy="${y}" r="1.1" fill="${T.ink}"/>`;
+    });
+    s += rosette(W / 2, H / 2 + 6, 46, 9, 14, 8, T.ink, 0.25, 0.07);
+    s += rosette(W / 2, H / 2 + 6, 30, 5, 10, 6, T.acc, 0.25, 0.10);
+    s += '</svg>';
+    return s;
+  }
+  function certHTML(r, c) {
+    const T = CERT_THEMES[c.theme] || CERT_THEMES.navy;
+    const land = c.orient !== 'portrait'; const W = land ? 297 : 210, H = land ? 210 : 297;
+    const st = S.get(); const seal = Store.get('s:seal', '');
+    const d = isDate(c.date) ? c.date.split('-').map(Number) : null;
+    const dateCells = ['中', '華', '民', '國', d ? d[0] - 1911 : '', '年', d ? d[1] : '', '月', d ? d[2] : '', '日'].map((x) => `<span>${x}</span>`).join('');
+    const contact = [st.firmAddr, st.firmTel].filter(Boolean).map(esc).join('　');
+    return `<div class="cert ${land ? 'land' : 'port'}" data-w="${land ? 1123 : 794}" style="--ci:${T.ink};--ca:${T.acc}">
+      ${certSVG(T, W, H)}
+      <div class="cert-in">
+        <div class="cert-no">${esc(c.no || '')}</div>
+        <div class="cert-title">${esc(c.title || '')}</div>
+        ${c.showEn && c.en ? `<div class="cert-en">${esc(c.en)}</div>` : ''}
+        <div class="cert-orn"><i></i><b>◆</b><i></i></div>
+        <div class="cert-body">${certFill(c.body, r, c).split('\n').map((l) => `<p>${l}</p>`).join('')}</div>
+        <div class="cert-sp"></div>
+        <div class="cert-foot">
+          <div class="cert-contact">${c.showContact && contact ? contact : ''}</div>
+          <div class="cert-issuer">${certFill(c.issuer, r, c).split('\n').map((l) => `<div>${l}</div>`).join('')}
+            ${c.showSeal ? (seal ? `<img class="cert-seal" src="${seal}" alt="">` : '<span class="cert-seal ph">用印處</span>') : ''}</div>
+        </div>
+        <div class="cert-date">${dateCells}</div>
+      </div></div>`;
+  }
+  let certState = null;
+  function pageCert(id) {
+    const r = DB.get('retainer', id);
+    if (!r) return notFound();
+    if (!r.cert) { r.cert = certDefaults(r); DB.put('retainer', r); }
+    const c = r.cert;
+    certState = { id };
+    setTitle(`${c.style === 'appoint' ? '聘書' : '顧問證書'}：${r.client}`, `<button class="btn" data-act="go" data-h="#/retainer/${r.id}">回顧問</button>
+      <button class="btn primary" data-act="certPrint">列印／PDF</button>`);
+    const seal = Store.get('s:seal', '');
+    return `<div class="cert-ed">
+      <div class="ed-meta" id="certForm">
+        <div class="sect"><b>樣式</b>
+          ${F.sel('style', '種類', [['cert', '法律顧問證書（事務所出具）'], ['appoint', '聘書（公司出具）']], c.style)}
+          ${F.sel('theme', '配色', Object.entries(CERT_THEMES).map(([k, v]) => [k, v.n]), c.theme)}
+          ${F.sel('orient', '方向', [['landscape', 'A4 橫式'], ['portrait', 'A4 直式']], c.orient)}
+          ${F.check('showEn', '顯示英文副標', c.showEn)}
+          ${F.check('showContact', '顯示事務所地址電話', c.showContact)}
+          ${F.check('showSeal', '印章', c.showSeal)}</div>
+        <div class="sect"><b>內容</b>
+          ${F.text('no', '證書字號', c.no)}
+          ${F.text('title', '標題', c.title)}
+          ${F.text('en', '英文副標', c.en)}
+          ${F.text('lawyers', '顧問律師（多位以「、」分隔）', c.lawyers)}
+          ${F.area('body', '本文', c.body, { rows: 6 })}
+          ${F.area('issuer', '出具人', c.issuer, { rows: 3 })}
+          ${F.text('date', '出具日期', c.date, { type: 'date' })}
+          <p class="small muted" style="margin:0">可用代入欄位：{客戶} {律師} {起日} {迄日} {事務所} {主持律師}。客戶名稱與聘期取自顧問合約（${esc(r.client)}，${rocShort(r.start)}–${rocShort(r.end)}）。</p>
+          <button class="btn sm" data-act="certReset">依種類還原預設文字</button></div>
+        <div class="sect"><b>事務所印章圖檔</b>
+          <p class="small muted" style="margin:0">上傳去背 PNG（掃描印鑑），所有證書共用；未上傳時預覽顯示「用印處」框、列印為空白，可列印後再蓋實體章。</p>
+          <div class="row">${seal ? `<img src="${seal}" alt="" style="width:56px;height:56px;object-fit:contain;border:1px solid var(--line);border-radius:6px">` : ''}
+          <label class="btn sm">${seal ? '更換' : '上傳'}印章<input type="file" accept="image/*" data-act="certSeal" hidden></label>
+          ${seal ? '<button class="btn sm danger" data-act="certSealDel">移除</button>' : ''}</div></div>
+      </div>
+      <div class="ed-pv" id="pv">${certHTML(r, c)}</div>
+    </div>`;
+  }
+  function bindCert() {
+    const form = $('#certForm'); if (!form) return;
+    const id = certState.id;
+    const doSave = () => {
+      const r = DB.get('retainer', id); if (!r || !form.isConnected) return;
+      const c = r.cert || {};
+      $$('.f input, .f select, .f textarea', form).forEach((el) => { if (!el.name) return; c[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+      r.cert = c; DB.put('retainer', r);
+      $('#pv').innerHTML = certHTML(r, c); fitPv();
+    };
+    const save = debounce(doSave, 300);
+    form.addEventListener('input', save);
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'style') { // switch preset texts
+        const p = CERT_PRESETS[e.target.value];
+        ['title', 'en', 'body', 'issuer'].forEach((k) => { form.querySelector(`[name=${k}]`).value = p[k]; });
+        $('#pageTitle').textContent = `${e.target.value === 'appoint' ? '聘書' : '顧問證書'}：${DB.get('retainer', id).client}`;
+      }
+      if (e.target.name) save();
+    });
+    window.__flushBrief = doSave;
+    fitPv();
+  }
+  function setSeal(file) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 360 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        Store.set('s:seal', cv.toDataURL('image/png')); toast('印章已更新'); render();
+      };
+      img.onerror = () => toast('無法讀取圖片');
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function printCert() {
+    const f = window.__flushBrief; f && f();
+    const r = DB.get('retainer', certState.id);
+    const land = r.cert.orient !== 'portrait';
+    let st = $('#certPage');
+    if (!st) { st = document.createElement('style'); st.id = 'certPage'; document.head.appendChild(st); }
+    st.textContent = `@page { size: A4 ${land ? 'landscape' : 'portrait'}; margin: 0; }`;
+    printNode(certHTML(r, r.cert));
+  }
+
+  /* ================================================================== *
    * retainers (法律顧問)
    * ================================================================== */
   function retainerForm(r = {}) {
@@ -1043,6 +1233,7 @@
     const r = DB.get('retainer', id);
     if (!r) return notFound();
     setTitle(r.client, `<button class="btn" data-act="editRet" data-id="${r.id}">編輯</button>
+      <button class="btn" data-act="go" data-h="#/cert/${r.id}">顧問證書</button>
       <button class="btn" data-act="timerStart" data-ret="${r.id}">⏱ 開始計時</button>
       <button class="btn primary" data-act="newTime" data-ret="${r.id}">＋ 記錄工時</button>`);
     const ps = periods(r).filter((p) => p.ps <= today()).reverse();
@@ -1339,6 +1530,8 @@
         ${F.text('firm', '事務所名稱', s.firm)}
         ${F.text('lawyer', '律師姓名（預設承辦人）', s.lawyer)}
         ${F.text('firmAddr', '事務所地址（律師函寄件地址）', s.firmAddr, { full: true })}
+        ${F.text('firmTel', '事務所電話', s.firmTel)}
+        ${F.text('certPrefix', '顧問證書字號字軌', s.certPrefix || '律顧', { hint: '例：律顧 →「律顧字第115001號」' })}
         ${F.text('rate', '預設時薪（元）', s.rate, { inputmode: 'numeric' })}
         ${F.sel('unit', '計時器進位單位', [[1, '1 分鐘'], [6, '6 分鐘（0.1 小時）'], [15, '15 分鐘'], [30, '30 分鐘']], s.unit)}
         ${F.text('remindDays', '期日預設提前提醒（日）', s.remindDays, { type: 'number' })}
@@ -1411,6 +1604,7 @@
     const data = {};
     Store.keys('r:').forEach((k) => { data[k] = Store.get(k); });
     data['s:settings'] = Store.get('s:settings', {});
+    if (Store.get('s:seal')) data['s:seal'] = Store.get('s:seal');
     const out = { app: 'casebook', version: 1, exportedAt: new Date().toISOString(), data };
     const n = new Date();
     download(`案件簿備份-${n.getFullYear()}${pad2(n.getMonth() + 1)}${pad2(n.getDate())}-${pad2(n.getHours())}${pad2(n.getMinutes())}.json`, JSON.stringify(out), 'application/json');
@@ -1425,6 +1619,8 @@
         if (k.startsWith('r:')) {
           const cur = Store.get(k);
           if (!cur) { Store.set(k, v); add++; } else if ((v.updatedAt || 0) > (cur.updatedAt || 0)) { Store.set(k, v); upd++; }
+        } else if (k === 's:seal') {
+          if (!Store.get(k)) Store.set(k, v);
         } else if (k === 's:settings') {
           const cur = Store.get(k, {});
           if (!cur.updatedAt || (v.updatedAt || 0) > cur.updatedAt) Store.set(k, v);
@@ -1497,6 +1693,7 @@
       case 'letter': html = pageLetter(id); break;
       case 'retainers': html = pageRetainers(); break;
       case 'retainer': html = pageRetainer(id, q); break;
+      case 'cert': html = pageCert(id); break;
       case 'time': html = pageTime(q); break;
       case 'calc': html = pageCalc(q); break;
       case 'settings': html = pageSettings(); break;
@@ -1507,10 +1704,11 @@
     main.innerHTML = html;
     main.scrollTop = keepScroll;
     lastRoute = location.hash;
-    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', search: '' }[name] ?? name;
+    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', cert: 'retainers', search: '' }[name] ?? name;
     $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more', 'letters', 'letter'].includes(name))));
     if (name === 'brief') bindBriefEditor();
     if (name === 'letter') bindLetterEditor();
+    if (name === 'cert') bindCert();
     if (name === 'calc') bindCalc();
     if (name !== 'search') $('#q').value = '';
   }
@@ -1532,6 +1730,12 @@
     },
     newBrief: (el) => newBriefDialog(el.dataset.case),
     newLetter: (el) => newLetterDialog(el.dataset.case),
+    certPrint: () => printCert(),
+    certReset: () => {
+      const r = DB.get('retainer', certState.id); const pz = CERT_PRESETS[r.cert.style] || CERT_PRESETS.cert;
+      Object.assign(r.cert, { title: pz.title, en: pz.en, body: pz.body, issuer: pz.issuer }); window.__flushBrief = null; DB.put('retainer', r); render();
+    },
+    certSealDel: async () => { if (await ask('移除事務所印章圖檔？', '移除')) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; Store.del('s:seal'); render(); } },
     delLetter: async () => { if (await ask('確定刪除這封存證信函？', '刪除')) { window.__flushBrief = null; DB.remove('letter', ltState.id); location.hash = '#/letters'; } },
     letterPrint: () => { window.__flushBrief && window.__flushBrief(); printNode(letterHTML(DB.get('letter', ltState.id))); },
     letterDoc: () => { window.__flushBrief && window.__flushBrief(); letterDoc(DB.get('letter', ltState.id)); },
@@ -1599,6 +1803,7 @@
     if (a === 'timeMonth' && el.value) { const q = route().q; q.set('m', el.value); location.hash = '#/time?' + q.toString(); }
     if (a === 'timeWho') { const q = route().q; q.set('who', el.value); location.hash = '#/time?' + q.toString(); }
     if (a === 'restore' && el.files[0]) { restore(el.files[0]); el.value = ''; }
+    if (a === 'certSeal' && el.files[0]) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; setSeal(el.files[0]); el.value = ''; }
   });
   document.addEventListener('submit', (e) => {
     const f = e.target; const k = f.dataset.form;
@@ -1622,7 +1827,7 @@
     if ((e.metaKey || e.ctrlKey) && e.key === 'p' && route().name === 'brief') { e.preventDefault(); ACT.briefPrint(); }
   });
   window.addEventListener('hashchange', render);
-  window.addEventListener('afterprint', () => { $('#printRoot').innerHTML = ''; });
+  window.addEventListener('afterprint', () => { $('#printRoot').innerHTML = ''; const cp = $('#certPage'); if (cp) cp.textContent = ''; });
 
   function applyTheme() {
     const t = S.get().theme;
