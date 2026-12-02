@@ -368,3 +368,21 @@ body.doodling .art { box-shadow: 0 0 0 1.5px var(--accent-2), var(--shadow); }
 .dbar .sw.on { outline: 3px solid var(--accent-2); outline-offset: 1px; }
 .dbar .sep { width: 1px; height: 24px; background: var(--line); }
 @media (max-width: 760px) { .dbar { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } }
+
+/* ---------- historical versions & reasons ---------- */
+.hist-v { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: var(--paper); overflow: hidden; }
+.hist-v > summary { list-style: none; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 10px 12px; cursor: pointer; background: var(--bg); }
+.hist-v > summary::-webkit-details-marker { display: none; }
+.hist-body { padding: 10px 14px 4px; font-size: calc(var(--fs) * .9); }
+.reason { margin: 10px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); border-left: 3px solid var(--accent-2); }
+.hist-v .reason { margin: 4px 12px 12px; }
+.reason-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.reason-h .btn { margin-left: auto; }
+.reason-t { font-family: var(--law-font); font-size: 15px; line-height: 1.75; white-space: pre-wrap; margin: 4px 0; }
+.reason-t.mine { border-top: 1px dashed var(--line); padding-top: 6px; }
+.reason-t.mine::before { content: "我的補充　"; color: var(--amber); font-weight: 700; font-size: 12px; font-family: -apple-system, sans-serif; }
+.asof { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.asof select { font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+.asof-head h3 { margin: 10px 0 2px; color: var(--accent); }
+.asof-art.asof-changed { box-shadow: 0 0 0 2px var(--amber), var(--shadow); }
+#asofOut:not(:empty) { margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid var(--accent); }

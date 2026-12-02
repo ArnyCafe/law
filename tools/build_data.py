@@ -20,6 +20,10 @@ interp = json.load(open(R('data/raw/interp.json'), encoding='utf-8'))
 cases_path = R('data/curated/cases.json')
 cases = json.load(open(cases_path, encoding='utf-8')) if os.path.exists(cases_path) else []
 
+reasons_path = R('data/curated/reasons.json')
+# {"YYYYMMDD|條號": {"text": 修正理由, "src": 出處}}
+reasons = json.load(open(reasons_path, encoding='utf-8')) if os.path.exists(reasons_path) else {}
+
 dates = sorted(versions)
 hist = meta['meta']['histories']
 assert len(hist) == len(dates), (len(hist), len(dates))
@@ -110,6 +114,7 @@ data = {
     'amendments': amendments,
     'interps': interps,
     'cases': cases,
+    'reasons': reasons,
 }
 
 out = R('data/lsa-data.js')

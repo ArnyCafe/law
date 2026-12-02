@@ -458,15 +458,75 @@
     return (o[a.type] - o[b.type]) || String(b.date || '').localeCompare(String(a.date || ''), 'zh-Hant');
   }
 
+  /* ------------------------------------------------------------------ *
+   * historical text + 修正理由
+   * ------------------------------------------------------------------ */
+  // plain rendering of a version's lines (no highlights)
+  function linesHTML(lines) {
+    const paras = lines.filter((l) => l.i === 0).length;
+    let p = 0;
+    return lines.map((l) => {
+      const cls = lineClass(l);
+      let pno = '';
+      if (cls === 'para') { p++; if (paras > 1 && S.pno !== 'none') pno = `<span class="pno" aria-hidden="true">${PNO[S.pno][p - 1] || p}</span>`; }
+      return `<p class="ln ${cls}${cls === 'para' && (paras <= 1 || S.pno === 'none') ? ' single' : ''}">${pno}<span class="lt">${esc(l.t)}</span></p>`;
+    }).join('');
+  }
+  // the whole law as it stood on a promulgation date
+  function lawAsOf(date) {
+    const out = [];
+    ARTS.forEach((a) => {
+      const vs = versionsOf(a.no).filter((v) => v.date <= date);
+      if (!vs.length) return;
+      const v = vs[vs.length - 1];
+      out.push({ no: a.no, ch: a.ch, lines: v.lines, date: v.date, kind: v.kind });
+    });
+    return out;
+  }
+  const reasonKey = (date, no) => date + '|' + no;
+  function reasonBlock(date, no) {
+    const k = reasonKey(date, no);
+    const built = (D.reasons || {})[k];
+    const mine = Store.get('reason:' + k);
+    const el = h(`<div class="reason">
+      <div class="reason-h"><b>修正理由</b><span class="muted">${rocDate(date)}・${label(no)}</span>
+        <button class="btn small" data-act="edit-reason">${mine ? '編輯我的理由註記' : '＋ 自行補充'}</button></div>
+      ${built ? `<div class="reason-t">${esc(built.text)}</div><div class="muted">資料來源：${esc(built.src || '立法院')}</div>` : ''}
+      ${mine ? `<div class="reason-t mine">${esc(mine.text)}</div>${mine.src ? `<div class="muted">出處：${esc(mine.src)}</div>` : ''}` : ''}
+      ${!built && !mine ? '<div class="muted">尚未收錄。可按「自行補充」貼上立法院公報或法律系統中的修正理由。</div>' : ''}
+    </div>`);
+    el.querySelector('[data-act=edit-reason]').onclick = () => editReason(date, no, el);
+    return el;
+  }
+  function editReason(date, no, blockEl) {
+    const k = reasonKey(date, no);
+    const cur = Store.get('reason:' + k, { text: '', src: '' });
+    const body = h(`<div>
+      <p class="muted" style="margin-top:0">${label(no)}・${rocDate(date)} 修正</p>
+      <div class="field"><label for="rsText">修正理由</label><textarea id="rsText" style="min-height:180px">${esc(cur.text)}</textarea></div>
+      <div class="field"><label for="rsSrc">出處（選填，例如：立法院公報第107卷第10期）</label><input id="rsSrc" value="${esc(cur.src)}"></div>
+    </div>`);
+    const done = () => { if (blockEl && blockEl.isConnected) blockEl.replaceWith(reasonBlock(date, no)); updateTocMarks(); };
+    const btns = [{ text: '取消', fn: () => {} }];
+    if (cur.text) btns.push({ text: '刪除', cls: 'danger', fn: () => { Store.del('reason:' + k); done(); } });
+    btns.push({ text: '儲存', cls: 'primary', fn: () => {
+      const text = $('#rsText', body).value.trim();
+      if (!text) { toast('請輸入修正理由'); return false; }
+      Store.set('reason:' + k, { text, src: $('#rsSrc', body).value.trim() });
+      done();
+    } });
+    openDialog('修正理由', body, btns);
+  }
+
   function panelHist(panel, no) {
     const vs = versionsOf(no);
     if (vs.length === 1) {
-      panel.append(h(`<p class="muted">${label(no)}自民國 73 年 7 月 30 日制定公布以來未曾修正。</p>`));
+      panel.append(h(`<p class="muted">${label(no)}自民國 73 年 7 月 30 日制定公布以來未曾修正。</p>`), reasonBlock(vs[0].date, no));
       return;
     }
     const tl = h(`<ul class="timeline"></ul>`);
     vs.forEach((v, i) => {
-      tl.append(h(`<li><span class="tl-date">${rocDate(v.date)}</span><span class="tl-type badge ${v.kind === '增訂' ? 'b-new' : v.kind === '制定' ? '' : 'b-amend'}">${v.kind}</span><span>${i === vs.length - 1 ? '（現行）' : ''}</span></li>`));
+      tl.append(h(`<li><span class="tl-date">${rocDate(v.date)}</span><span class="tl-type badge ${v.kind === '增訂' ? 'b-new' : v.kind === '制定' ? '' : 'b-amend'}">${v.kind}</span><span>${i === vs.length - 1 ? '（現行）' : ''}</span><button class="btn small" data-hv="${i}">看全文</button></li>`));
     });
     panel.append(h(`<h4>條文沿革</h4>`), tl);
 
@@ -485,6 +545,22 @@
     sb.onchange = sa.onchange = draw;
     panel.append(ctrl, h(`<div class="legend"><ins class="d">新增文字</ins>　<del class="d">刪除文字</del>　左欄為較新版本（修正條文），右欄為比較版本（原條文）</div>`), out);
     draw();
+
+    const hv = h(`<div class="hist-list"><h4 style="margin-top:20px">歷史條文全文與修正理由</h4></div>`);
+    [...vs].reverse().forEach((v, ri) => {
+      const i = vs.length - 1 - ri;
+      const card = h(`<details class="hist-v" id="hv-${no}-${i}" ${ri < 2 ? 'open' : ''}><summary><span class="tl-date">${rocDate(v.date)}</span><span class="badge ${v.kind === '增訂' ? 'b-new' : v.kind === '制定' ? '' : 'b-amend'}">${v.kind}</span>${i === vs.length - 1 ? '<span class="muted">現行條文</span>' : `<span class="muted">施行至下次修正（${rocDate(vs[i + 1].date)}）</span>`}</summary>
+        <div class="hist-body art-body">${linesHTML(v.lines)}</div></details>`);
+      card.append(reasonBlock(v.date, no));
+      hv.append(card);
+    });
+    panel.append(hv);
+    tl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-hv]');
+      if (!b) return;
+      const c = document.getElementById(`hv-${no}-${b.dataset.hv}`);
+      if (c) { c.open = true; c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    });
   }
 
   /* ------------------------------------------------------------------ *
@@ -1204,7 +1280,31 @@
     if (v.dataset.done) return;
     v.dataset.done = 1;
     v.innerHTML = `<div class="page-h"><h2>修法沿革與新舊條文對照</h2><span class="muted">共 ${D.amendments.length} 次公布，點選展開對照表</span></div>
+      <div class="asof">
+        <b>歷史版本全文</b>
+        <select id="asofSel">${[...D.amendments].reverse().map((am, i) => `<option value="${am.date}">民國 ${am.roc} ${i === 0 ? '（現行）' : ''}${am.changes.length ? '修正' : '制定'}公布版</option>`).join('')}</select>
+        <button class="btn primary" id="asofGo">閱讀全文</button>
+        <button class="btn" id="asofClose" hidden>收起</button>
+      </div>
+      <div id="asofOut"></div>
       <div class="legend"><ins class="d">新增文字</ins>　<del class="d">刪除文字</del>　左欄為修正後條文，右欄為修正前條文</div>`;
+    const asOut = $('#asofOut', v);
+    $('#asofGo', v).onclick = () => {
+      const date = $('#asofSel', v).value;
+      const am = D.amendments.find((x) => x.date === date);
+      const changed = new Set(am.changes.map((c) => c.no));
+      const arts = lawAsOf(date);
+      let ch = null;
+      const parts = [`<div class="asof-head"><h3>勞動基準法（民國 ${am.roc} 公布版）</h3><div class="muted">全 ${arts.length} 條・本次${am.changes.length ? '修正／增訂之條文以框線標示' : '為制定公布全文'}・此為該次公布後之條文狀態</div></div>`];
+      arts.forEach((a) => {
+        if (a.ch !== ch) { ch = a.ch; parts.push(`<div class="chapter-title">${esc(chName(ch))}</div>`); }
+        parts.push(`<div class="art asof-art ${changed.has(a.no) ? 'asof-changed' : ''}"><div class="art-head"><span class="art-no">${label(a.no)}</span><div class="badges"><span class="badge">${rocDate(a.date)} ${a.kind}</span>${changed.has(a.no) ? '<span class="badge b-amend">本次修正</span>' : ''}</div><div class="art-tools"><button class="btn small" data-go="${a.no}">現行條文</button></div></div><div class="art-body">${linesHTML(a.lines)}</div></div>`);
+      });
+      asOut.innerHTML = parts.join('');
+      $('#asofClose', v).hidden = false;
+      asOut.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    $('#asofClose', v).onclick = () => { asOut.innerHTML = ''; $('#asofClose', v).hidden = true; };
     [...D.amendments].reverse().forEach((am, idx) => {
       const arts = am.changes.map((c) => `${shortLabel(c.no)}${c.type === 'add' ? '（增）' : c.type === 'del' ? '（刪）' : ''}`).join('、');
       const d = h(`<details class="amend" ${idx === 0 ? 'open' : ''}><summary><span class="a-date">${am.roc}</span><span class="a-arts">${am.changes.length ? '第 ' + arts + ' 條' : '制定公布全文 86 條'}</span></summary><div class="a-body"><div class="a-desc">${esc(am.desc)}</div></div></details>`);
@@ -1214,7 +1314,7 @@
         body.dataset.done = 1;
         am.changes.forEach((c) => {
           const t = h(`<div class="a-art"><span>${label(c.no)}</span><span class="badge ${c.type === 'add' ? 'b-new' : 'b-amend'}">${c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正'}</span><button class="btn small" data-go="${c.no}">看現行條文</button></div>`);
-          body.append(t, compareTable(c.old, c.new, `修正條文（${am.roc}）`, c.type === 'add' ? '原條文（無）' : '修正前條文'));
+          body.append(t, compareTable(c.old, c.new, `修正條文（${am.roc}）`, c.type === 'add' ? '原條文（無）' : '修正前條文'), reasonBlock(am.date, c.no));
         });
         if (!am.changes.length) body.append(h(`<p class="muted">民國 73 年 7 月 30 日制定公布全文 86 條，同年 8 月 1 日施行。</p>`));
       };
@@ -1309,7 +1409,7 @@
       const t = artText(a);
       const i = t.toLowerCase().indexOf(q.toLowerCase());
       if (i >= 0) ra.push({ no: a.no, html: snip(t, i), n: findHits(t, q).length });
-      const note = [Store.get('note:' + a.no, ''), ...Store.get('ann:' + a.no, []).map((x) => x.t)].filter(Boolean).join('　');
+      const note = [Store.get('note:' + a.no, ''), ...Store.keys('reason:').filter((k) => k.endsWith('|' + a.no)).map((k) => Store.get(k).text), ...Store.get('ann:' + a.no, []).map((x) => x.t)].filter(Boolean).join('　');
       const j = note.toLowerCase().indexOf(q.toLowerCase());
       if (j >= 0) rn.push({ no: a.no, html: snip(note, j) });
     });
