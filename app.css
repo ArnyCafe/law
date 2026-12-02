@@ -397,3 +397,12 @@ body.doodling .art { box-shadow: 0 0 0 1.5px var(--accent-2), var(--shadow); }
 .toc .arts.list button b { min-width: 3.2em; color: var(--accent); }
 .toc .arts.list .toc-h { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
 .toc .arts.list button.cur .toc-h { color: var(--accent-2); }
+
+/* ---------- 法規命令 ---------- */
+.reg-pick { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.reg-pick select { font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+.reg-title { font-size: 22px; }
+.badge.b-reg { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.t-R { background: var(--green-soft); color: var(--green); }
+.art-body.reg-ref { padding: 6px 0 0; font-size: calc(var(--fs) * .85); }
+@media (max-width: 900px) { .view-btn { padding: 7px 8px; font-size: 13px; } }

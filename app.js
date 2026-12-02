@@ -71,11 +71,27 @@
   const ARTS = D.articles;
   const ART = new Map(ARTS.map((a) => [a.no, a]));
   const ORDER = new Map(ARTS.map((a, i) => [a.no, i]));
-  const label = (no) => (no.includes('-') ? `第${no.split('-')[0]}條之${no.split('-')[1]}` : `第${no}條`);
+  // 法規命令（勞基法附屬法規）：條文鍵值為 `${pcode}_${條號}`
+  const REGS = D.regs || [];
+  const REG = new Map(REGS.map((r) => [r.pcode, r]));
+  const REG_ARTS = [];
+  REGS.forEach((r, ri) => r.articles.forEach((a, ai) => {
+    const k = r.pcode + '_' + a.no;
+    const x = { no: k, rno: a.no, reg: r.pcode, ch: a.ch, lines: a.lines };
+    REG_ARTS.push(x); ART.set(k, x); ORDER.set(k, 10000 + ri * 1000 + ai);
+  }));
+  const ALL_ARTS = [...ARTS, ...REG_ARTS];
+  const isReg = (no) => String(no).includes('_');
+  const baseLabel = (no) => (no.includes('-') ? `第${no.split('-')[0]}條之${no.split('-')[1]}` : `第${no}條`);
+  const artNoLabel = (no) => baseLabel(isReg(no) ? no.split('_')[1] : no);
+  const label = (no) => (isReg(no) ? `${(REG.get(no.split('_')[0]) || {}).name || ''}${artNoLabel(no)}` : baseLabel(no));
   // 條文要旨：使用者自訂優先，否則用編者所擬
-  const heading = (no) => Store.get('head:' + no) || (D.headings || {})[no] || '';
+  const heading = (no) => Store.get('head:' + no) || (isReg(no) ? '' : (D.headings || {})[no]) || '';
   const headHTML = (no) => (S.showHead && heading(no) ? `<span class="art-head-t" data-act="edit-head" role="button" title="條文要旨（點選可修改）">（${esc(heading(no))}）</span>` : '');
-  const shortLabel = (no) => (no.includes('-') ? `${no.split('-')[0]}之${no.split('-')[1]}` : no);
+  const shortLabel = (no) => {
+    if (isReg(no)) return `${(REG.get(no.split('_')[0]) || {}).short || ''} ${shortLabel(no.split('_')[1])}`;
+    return no.includes('-') ? `${no.split('-')[0]}之${no.split('-')[1]}` : no;
+  };
   const chName = (ch) => (ch || '').replace(/\s+/g, ' ').replace(/^第 (.+?) 章/, (m, x) => `第${x.replace(/ /g, '')}章`);
   const rocDate = (d) => `${+d.slice(0, 4) - 1911}.${d.slice(4, 6)}.${d.slice(6, 8)}`;
   const artText = (a) => a.lines.map((l) => l.t).join('\n');
@@ -135,20 +151,52 @@
     return n + cur;
   }
   const XREF_RE = /第([〇一二三四五六七八九十百]+)條(?:之([一二三四五六七八九十]+))?/g;
-  function xrefs(text, selfNo) {
+  const REG_SELF = /本(?:細則|規則|辦法|準則|標準|基準|規程)/g;
+  function rawRefs(text, selfNo) {
     const out = [];
-    if (!S.xref) return out;
+    const reg = selfNo && isReg(selfNo) ? selfNo.split('_')[0] : null;
+    let markers = null;
+    if (reg) {
+      // law designations in this text: 本法／勞動基準法 → the Act; 本細則… → this regulation; other law + 第 → elsewhere
+      markers = [];
+      const add = (re, kind) => { let m; re.lastIndex = 0; while ((m = re.exec(text))) markers.push({ i: m.index, kind }); };
+      add(/本法|勞動基準法/g, 'act');
+      add(REG_SELF, 'self');
+      add(/(?:[一-鿿]{2,14}?(?:條例|法|規則|細則|辦法|標準|準則|規程|基準))(?=第)/g, 'other');
+      markers = markers.filter((mk) => !(mk.kind === 'other' && /本法$|勞動基準法$|^本/.test(text.slice(mk.i, text.indexOf('第', mk.i)))));
+      markers.sort((a, b) => a.i - b.i);
+    }
     let m;
     XREF_RE.lastIndex = 0;
     while ((m = XREF_RE.exec(text))) {
-      const pre = text.slice(Math.max(0, m.index - 6), m.index);
-      if (/(?:條例|規則|細則|辦法|標準|民法|刑法|同法|該法|[^本]法)$/.test(pre)) continue;
-      const no = cn2n(m[1]) + (m[2] ? '-' + cn2n(m[2]) : '');
-      if (!ART.has(no) || no === selfNo) continue;
-      out.push({ s: m.index, e: m.index + m[0].length, no });
+      const n = cn2n(m[1]) + (m[2] ? '-' + cn2n(m[2]) : '');
+      let target;
+      if (!reg) {
+        const pre = text.slice(Math.max(0, m.index - 6), m.index);
+        if (/(?:條例|規則|細則|辦法|標準|民法|刑法|同法|該法|[^本]法)$/.test(pre)) continue;
+        target = n;
+      } else {
+        const sentStart = Math.max(text.lastIndexOf('。', m.index), text.lastIndexOf('；', m.index)) + 1;
+        const mk = markers.filter((x) => x.i < m.index && x.i >= sentStart).pop();
+        const kind = mk ? mk.kind : 'self';
+        if (kind === 'other') continue;
+        target = kind === 'act' ? n : reg + '_' + n;
+      }
+      if (!ART.has(target) || target === selfNo) continue;
+      out.push({ s: m.index, e: m.index + m[0].length, no: target });
     }
     return out;
   }
+  function xrefs(text, selfNo) { return S.xref ? rawRefs(text, selfNo) : []; }
+  // 勞基法條號 → 引用它的法規命令條文
+  const REG_REFS = new Map();
+  REG_ARTS.forEach((a) => a.lines.forEach((l) => rawRefs(l.t, a.no).forEach((r) => {
+    if (isReg(r.no)) return;
+    if (!REG_REFS.has(r.no)) REG_REFS.set(r.no, []);
+    const lst = REG_REFS.get(r.no);
+    if (!lst.includes(a.no)) lst.push(a.no);
+  })));
+
 
   function renderLineHTML(text, { hls = [], refs = [], hits = [], anns = [] }) {
     const n = text.length;
@@ -297,6 +345,8 @@
     if (nS) b.push(`<span class="badge clickable" data-tab="cases" data-f="S">判 ${nS}</span>`);
     if (nA) b.push(`<span class="badge clickable" data-tab="cases" data-f="A">函 ${nA}</span>`);
     if (nO) b.push(`<span class="badge clickable" data-tab="cases" data-f="O">其他 ${nO}</span>`);
+    const rr = REG_REFS.get(a.no);
+    if (rr && rr.length) b.push(`<span class="badge b-reg clickable" data-tab="regs">命令 ${rr.length}</span>`);
     if (a.no === '49') b.push(`<span class="badge b-warn">第1項經釋字807失效</span>`);
     return b.join('');
   }
@@ -305,7 +355,7 @@
     const starred = Store.get('stars', []).includes(a.no);
     const el = h(`<article class="art" id="a-${a.no}" data-no="${a.no}">
       <div class="art-head">
-        <span class="art-no">${label(a.no)}</span>${headHTML(a.no)}
+        <span class="art-no">${artNoLabel(a.no)}</span>${headHTML(a.no)}
         <div class="badges">${badgesHTML(a)}</div>
         <div class="art-tools">
           <button class="icon-btn ${starred ? 'on' : ''}" data-act="star" title="書籤"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
@@ -361,13 +411,14 @@
   /* ------------------------------------------------------------------ *
    * detail panel (tabs)
    * ------------------------------------------------------------------ */
-  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['hist', '沿革對照']];
+  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['regs', '相關命令'], ['hist', '沿革對照']];
+  const tabsFor = (no) => TABS.filter(([k]) => (k === 'hist' ? !isReg(no) : k === 'regs' ? !isReg(no) && (REG_REFS.get(no) || []).length > 0 : true));
 
   function renderDetail(no, tab = 'note', filter) {
     const cs = casesFor(no).length;
     const hv = versionsOf(no).length;
     const d = h(`<div class="detail" data-no="${no}">
-      <div class="tabs">${TABS.map(([k, t]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tabk="${k}">${t}${k === 'cases' && cs ? `<span class="n">${cs}</span>` : ''}${k === 'hist' && hv > 1 ? `<span class="n">${hv}版</span>` : ''}</button>`).join('')}</div>
+      <div class="tabs">${tabsFor(no).map(([k, t]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tabk="${k}">${t}${k === 'cases' && cs ? `<span class="n">${cs}</span>` : ''}${k === 'hist' && hv > 1 ? `<span class="n">${hv}版</span>` : ''}</button>`).join('')}</div>
       <div class="panel"></div>
     </div>`);
     fillPanel(d.querySelector('.panel'), no, tab, filter);
@@ -391,6 +442,7 @@
     else if (tab === 'ink') panelInk(panel, no);
     else if (tab === 'cases') panelCases(panel, no, filter);
     else if (tab === 'hist') panelHist(panel, no);
+    else if (tab === 'regs') panelRegRefs(panel, no);
   }
 
   function panelNote(panel, no) {
@@ -422,6 +474,16 @@
     }
     panel.append(h(`<p class="muted">提示：在條文上長按並選取文字，可加上螢光標記，或按「加註」把小字註記直接寫在該段條文後面（紅、深藍、綠、紫）。點條文上的註記可編輯或刪除。</p>`));
     setTimeout(() => { if (panel.isConnected && !matchMedia('(pointer:coarse)').matches) ta.focus(); }, 50);
+  }
+
+  function panelRegRefs(panel, no) {
+    const list = REG_REFS.get(no) || [];
+    panel.append(h(`<p class="muted" style="margin-top:0">引用${label(no)}的法規命令條文（勞基法授權訂定之附屬法規）</p>`));
+    list.forEach((k) => {
+      const a = ART.get(k);
+      const card = h(`<div class="case"><div class="case-h"><span class="case-type t-R">法規命令</span><span class="case-title">${esc(label(k))}</span><button class="btn small" data-go="${k}" style="margin-left:auto">前往</button></div><div class="art-body reg-ref">${linesHTML(a.lines)}</div></div>`);
+      panel.append(card);
+    });
   }
 
   function panelInk(panel, no) {
@@ -1124,7 +1186,7 @@
       if (on) {
         if (!bar) buildBar();
         bar.hidden = false; sync();
-        if (curView !== 'law') showView('law');
+        if (curView !== 'law' && curView !== 'regs') showView('law');
         window.getSelection().removeAllRanges();
         toast(S.pencilOnly ? '塗鴉模式：用 Apple Pencil 直接在條文上畫，手指照常捲動' : '塗鴉模式：手指或 Pencil 都可直接在條文上畫');
       } else if (bar) bar.hidden = true;
@@ -1222,6 +1284,7 @@
     if (v === 'amend') renderAmend();
     if (v === 'cases') renderCasesView();
     if (v === 'mine') renderMine();
+    if (v === 'regs') renderRegs();
     if (v !== 'law' && v !== 'search') $('#main').scrollTop = 0;
     if (push && v !== 'search') history.replaceState(null, '', v === 'law' ? location.pathname + location.search : '#' + v);
     document.body.classList.remove('toc-open');
@@ -1241,6 +1304,33 @@
     v.append(frag);
     v.append(h(`<div class="disclaimer">條文、歷次修正條文與大法官解釋取自法務部全國法規資料庫；判決要旨係摘錄自司法院裁判書系統中法院引用之文字，函釋則為法院判決中引用之主管機關函號與內容摘錄，僅供學習參考，實際引用請以原文為準。個人註記僅儲存在本裝置，請定期於「設定」匯出備份。</div>`));
     observeArticles();
+  }
+
+  let curReg = null;
+  function renderRegs(pcode) {
+    if (!REGS.length) return;
+    pcode = pcode || curReg || Store.get('lastReg') || REGS[0].pcode;
+    if (!REG.has(pcode)) pcode = REGS[0].pcode;
+    const v = $('#view-regs');
+    if (curReg === pcode && v.dataset.done) return;
+    curReg = pcode; v.dataset.done = 1;
+    Store.set('lastReg', pcode);
+    const r = REG.get(pcode);
+    v.innerHTML = `<div class="page-h"><h2>法規命令</h2><span class="muted">勞動基準法授權訂定之附屬法規 ${REGS.length} 種</span></div>
+      <div class="reg-pick"><label for="regSel" class="muted">選擇法規</label>
+        <select id="regSel">${REGS.map((x) => `<option value="${x.pcode}" ${x.pcode === pcode ? 'selected' : ''}>${esc(x.name)}（${x.articles.length} 條）</option>`).join('')}</select></div>
+      <div class="law-head"><h1 class="reg-title">${esc(r.name)}</h1>
+        <div class="meta">${esc(r.dateKind || '')}　民國 ${esc(r.roc || '')}｜全 ${r.articles.length} 條｜資料來源：<a href="${r.url}" target="_blank" rel="noopener">全國法規資料庫</a></div></div>`;
+    $('#regSel', v).onchange = (e) => { renderRegs(e.target.value); $('#main').scrollTop = 0; };
+    let ch = null;
+    const frag = document.createDocumentFragment();
+    REG_ARTS.filter((a) => a.reg === pcode).forEach((a) => {
+      if (a.ch && a.ch !== ch) { ch = a.ch; frag.append(h(`<div class="chapter-title">${esc(chName(ch))}</div>`)); }
+      frag.append(renderArticle(a));
+    });
+    v.append(frag);
+    v.append(h(`<div class="disclaimer">法規命令條文取自法務部全國法規資料庫「勞動基準法」附屬法規（不含已廢止者），實際適用請以主管機關公告為準。條文中「本法第○條」可點選前往勞基法條文。</div>`));
+    if (Doodle.on) Doodle.refreshVisible();
   }
 
   function renderToc() {
@@ -1281,7 +1371,8 @@
 
   function goArticle(no, opts = {}) {
     if (!ART.has(no)) { toast(`找不到${label(no)}`); return; }
-    if (curView !== 'law') showView('law');
+    if (isReg(no)) { if (curView !== 'regs') showView('regs'); renderRegs(no.split('_')[0]); }
+    else if (curView !== 'law') showView('law');
     const el = document.getElementById('a-' + no);
     if (!el) return;
     if (opts.hit) {
@@ -1376,7 +1467,7 @@
   function renderMine() {
     const v = $('#view-mine');
     const stars = Store.get('stars', []);
-    const noted = ARTS.filter((a) => hasMine(a.no));
+    const noted = ALL_ARTS.filter((a) => hasMine(a.no));
     const ucases = Store.get('ucases', []);
     v.innerHTML = `<div class="page-h"><h2>我的筆記</h2><span class="muted">書籤 ${stars.length}・有註記的條文 ${noted.length}・自訂判解 ${ucases.length}</span></div>`;
     const sec = (t) => v.appendChild(h(`<h3 style="margin:18px 0 8px;font-size:16px;color:var(--ink-2)">${t}</h3>`));
@@ -1427,7 +1518,7 @@
       return (s ? '…' : '') + renderLineHTML(t.slice(s, e), { hits: findHits(t.slice(s, e), q) }) + (e < t.length ? '…' : '');
     };
     const ra = [], rn = [], rc = [];
-    ARTS.forEach((a) => {
+    ALL_ARTS.forEach((a) => {
       const t = (heading(a.no) ? `（${heading(a.no)}）` : '') + artText(a);
       const i = t.toLowerCase().indexOf(q.toLowerCase());
       if (i >= 0) ra.push({ no: a.no, html: snip(t, i), n: findHits(t, q).length });
@@ -1737,7 +1828,7 @@
 
   function route() {
     const hs = decodeURIComponent(location.hash.slice(1));
-    if (['amend', 'cases', 'mine'].includes(hs)) showView(hs, false);
+    if (['amend', 'cases', 'mine', 'regs'].includes(hs)) showView(hs, false);
     else if (/^a/.test(hs) && ART.has(hs.slice(1))) goArticle(hs.slice(1));
   }
 

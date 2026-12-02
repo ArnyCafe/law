@@ -24,6 +24,12 @@ reasons_path = R('data/curated/reasons.json')
 # {"YYYYMMDD|條號": {"text": 修正理由, "src": 出處}}
 reasons = json.load(open(reasons_path, encoding='utf-8')) if os.path.exists(reasons_path) else {}
 
+regs_path = R('data/raw/regs.json')
+regs = json.load(open(regs_path, encoding='utf-8')) if os.path.exists(regs_path) else []
+for g in regs:
+    for a in g['articles']:
+        a['lines'] = [{'i': l['i'], 't': l['t']} for l in a['lines']]
+
 headings_path = R('data/curated/headings.json')
 headings = json.load(open(headings_path, encoding='utf-8')) if os.path.exists(headings_path) else {}
 
@@ -118,6 +124,7 @@ data = {
     'interps': interps,
     'cases': cases,
     'reasons': reasons,
+    'regs': regs,
     'headings': {k: v for k, v in headings.items() if not k.startswith('_')},
 }
 
