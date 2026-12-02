@@ -427,6 +427,7 @@
   /* ================================================================== *
    * cases
    * ================================================================== */
+  const lawyerName = (n) => String(n).replace(/\s*律師$/, '') + '律師';
   const caseNo = (c) => c.caseYear || c.caseWord || c.caseNum ? `${c.caseYear || '○'}年度${c.caseWord || '○'}字第${c.caseNum || '○'}號` : '';
   function caseForm(c = {}) {
     const isNew = !c.id;
@@ -465,6 +466,7 @@
       onDelete: isNew ? null : async () => {
         DB.all('event').filter((e) => e.caseId === c.id).forEach((e) => DB.remove('event', e.id));
         DB.all('brief').filter((b) => b.caseId === c.id).forEach((b) => DB.remove('brief', b.id));
+        DB.all('letter').filter((L) => L.caseId === c.id).forEach((L) => DB.remove('letter', L.id));
         DB.all('log').filter((l) => l.caseId === c.id).forEach((l) => DB.remove('log', l.id));
         DB.remove('case', c.id); location.hash = '#/cases';
       },
@@ -532,7 +534,9 @@
           ${past.length ? `<details><summary class="small muted" style="margin-top:8px;cursor:pointer">已完成 ${past.length} 筆</summary><div class="list">${past.reverse().map((e) => evItem(e, { showCase: false })).join('')}</div></details>` : ''}
         </div>
         <div class="card"><h2>書狀<span class="sp"></span><button class="btn sm primary" data-act="newBrief" data-case="${c.id}">＋ 撰寫書狀</button></h2>
-          <div class="list">${briefs.length ? briefs.map(briefItem).join('') : '<div class="empty">尚無書狀</div>'}</div></div>
+          <div class="list">${briefs.length ? briefs.map(briefItem).join('') : '<div class="empty">尚無書狀</div>'}</div>
+          <h2 style="margin-top:14px">存證信函<span class="sp"></span><button class="btn sm" data-act="newLetter" data-case="${c.id}">＋ 存證信函</button></h2>
+          <div class="list">${DB.all('letter').filter((L) => L.caseId === id).sort((a, b) => b.updatedAt - a.updatedAt).map(letterItem).join('') || '<div class="small muted">尚無存證信函</div>'}</div></div>
         <div class="card"><h2>工時<span class="sp"></span><button class="btn sm" data-act="timerStart" data-case="${c.id}">⏱ 計時</button><button class="btn sm primary" data-act="newTime" data-case="${c.id}">＋ 記錄</button></h2>
           <div class="row small" style="margin-bottom:6px"><span>合計 <b>${hrs(tmin)}</b> 小時</span><span>可請款 <b>${hrs(bmin)}</b> 小時</span>
           ${c.feeType === '計時' ? `<span>應收 <b>${money(bmin / 60 * rate)}</b> 元</span>` : ''}</div>
@@ -574,7 +578,7 @@
     const parties = [];
     parties.push({ role: ours, name: (c && c.client) || '', info: '住：\n送達代收人：' });
     const lawyer = (c && c.ourLawyer) || st.lawyer;
-    parties.push({ role: t.rep || '代理人', name: lawyer ? `${lawyer}律師` : '', info: st.firm ? `${st.firm}\n` : '' });
+    parties.push({ role: t.rep || '代理人', name: lawyer ? lawyerName(lawyer) : '', info: st.firm ? `${st.firm}\n` : '' });
     if (theirs) parties.push({ role: theirs, name: (c && c.opponent) || '', info: '住：' });
     let court = (c && c.court) || '';
     if (t.court === 'prosecutor' && court) court = court.replace('法院', '檢察署');
@@ -741,9 +745,10 @@
     window.__flushBrief = doSave;
   }
   function fitPv() {
-    const pv = $('#pv'); const paper = pv && $('.paper', pv);
-    if (!paper || !pv.clientWidth) return;
-    paper.style.zoom = Math.min(1, (pv.clientWidth - 32) / 794).toFixed(3);
+    const pv = $('#pv');
+    if (!pv || !pv.clientWidth) return;
+    const z = Math.min(1, (pv.clientWidth - 32) / 794).toFixed(3);
+    $$('.paper', pv).forEach((paper) => { paper.style.zoom = z; });
   }
   window.addEventListener('resize', debounce(fitPv, 150));
   function insertAtCursor(ta, text) {
@@ -793,6 +798,194 @@
     let inner = briefHTML(b).replace(/<div class="date">([\s\S]*?)<\/div>/, (m, x) => `<p class="date" style="text-align:center;letter-spacing:.6em">${x.replace(/<\/?span>/g, ' ')}</p>`);
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2.2cm 2cm 2.2cm 2.5cm}${css}</style></head><body>${inner}</body></html>`;
     download(`${b.title}${b.caseNoText ? '-' + b.caseNoText : ''}.doc`, html, 'application/msword');
+  }
+
+  /* ================================================================== *
+   * 存證信函 (postal certified letters) — 每頁 10 行 × 20 格，每格一字
+   * ================================================================== */
+  const LT_ROWS = 10, LT_COLS = 20;
+  const LT_TPL = {
+    loan: { n: '催告清償借款', body: '一、緣台端於民國○年○月○日向本人借款新臺幣○元，約定於民國○年○月○日清償，詎屆期迄未清償，經本人多次催討，均置之不理。\n二、爰以本函催告台端於函到○日內清償上開借款，逾期未清償，本人將依法訴追，以維權益。' },
+    rent: { n: '催告租金並終止租約', body: '一、緣台端向本人承租坐落○○市○○區○○路○號○樓之房屋，約定每月租金新臺幣○元，詎台端自民國○年○月起即未給付租金，迄今積欠○個月，計新臺幣○元，遲付租金總額已達二個月之租額。\n二、爰依民法第440條規定，以本函催告台端於函到○日內給付積欠租金，如逾期未付，即以本函為終止租賃契約之意思表示，不另通知，台端應即遷讓返還房屋。' },
+    rescind: { n: '催告履行並解除契約', body: '一、緣台端與本人於民國○年○月○日簽訂○○契約，約定台端應於民國○年○月○日前○○，詎台端屆期迄未履行。\n二、爰依民法第254條規定，催告台端於函到○日內履行，逾期未履行，即以本函為解除契約之意思表示，不另通知，並保留損害賠償請求權。' },
+    revoke: { n: '撤銷意思表示（受詐欺）', body: '一、本人於民國○年○月○日與台端簽訂○○契約，係因台端○○之詐欺行為而陷於錯誤所為之意思表示。\n二、爰依民法第92條第1項規定，以本函撤銷上開意思表示，並請台端於函到○日內返還本人已給付之新臺幣○元，以免訟累。' },
+    wage: { n: '勞工催告給付工資', body: '一、本人自民國○年○月○日起受僱於貴公司，擔任○○職務，每月工資新臺幣○元。\n二、貴公司迄未給付本人民國○年○月份工資新臺幣○元，已違反勞動基準法第22條第2項之規定。\n三、爰以本函催告貴公司於函到○日內給付上開工資，逾期未付，本人將依勞動基準法第14條第1項第5款規定終止勞動契約，並依法請求資遣費，以維權益。' },
+    terminate: { n: '勞工終止勞動契約', body: '一、本人自民國○年○月○日起受僱於貴公司，擔任○○職務。\n二、貴公司有○○之情事，該當勞動基準法第14條第1項第○款之事由。\n三、爰以本函向貴公司為終止勞動契約之意思表示，並請貴公司於函到○日內給付資遣費新臺幣○元，及發給服務證明書與非自願離職證明書。' },
+    lawyer: { n: '律師函', lawyer: true, body: '一、本律師受○○○（下稱委任人）委任，代為函達如下。\n二、緣○○\n三、爰函請台端於函到○日內○○，否則委任人將依法追訴，以維權益，勿謂言之不預也。' },
+    blank: { n: '空白存證信函', body: '' },
+  };
+  const FW = (s) => s.replace(/[\x21-\x7e]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replace(/ /g, '　');
+  /* text → rows of ≤20 cells. 條列（一、（一）…）續行依標號寬度縮排 */
+  function gridRows(text, hang = true) {
+    const rows = [];
+    String(text || '').replace(/\r/g, '').replace(/\s+$/, '').split('\n').forEach((para) => {
+      const ch = [...FW(para.replace(/\s+$/, ''))];
+      if (!ch.length) { rows.push([]); return; }
+      let ind = 0;
+      if (hang) { const m = LV.map((l) => para.match(l.re)).find(Boolean); if (m) ind = [...FW(m[0])].length; if (ind > 6) ind = 0; }
+      rows.push(ch.slice(0, LT_COLS));
+      for (let i = LT_COLS; i < ch.length; i += LT_COLS - ind) rows.push([...Array(ind).fill('　'), ...ch.slice(i, i + LT_COLS - ind)]);
+    });
+    return rows;
+  }
+  const ltPages = (L) => Math.max(1, Math.ceil(gridRows(L.body, L.hang !== false).length / LT_ROWS));
+  function ltPeople(list) {
+    list = (list || []).filter((p) => p.name || p.addr);
+    if (!list.length) return { names: '', addrs: '' };
+    if (list.length === 1) return { names: list[0].name, addrs: list[0].addr };
+    return { names: list.map((p) => p.name).join('、'), addrs: list.map((p) => `${p.name}：${p.addr}`).join('\n') };
+  }
+  function letterHTML(L) {
+    const rows = gridRows(L.body, L.hang !== false);
+    const pages = ltPages(L);
+    const S1 = ltPeople(L.senders), R = ltPeople(L.receivers), C = ltPeople(L.cc);
+    const hd = (no, lab, P) => `<tr><td class="lab" rowspan="2">${no}、${lab}</td><td class="k">姓名：</td><td class="v">${esc(P.names)}</td></tr><tr><td class="k">詳細地址：</td><td class="v pre">${esc(P.addrs)}</td></tr>`;
+    let out = '';
+    for (let p = 0; p < pages; p++) {
+      let grid = `<tr><th class="corner">行<br>格</th>${Array.from({ length: LT_COLS }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr>`;
+      for (let r = 0; r < LT_ROWS; r++) {
+        const row = rows[p * LT_ROWS + r] || [];
+        grid += `<tr><th>${r + 1}</th>${Array.from({ length: LT_COLS }, (_, i) => `<td>${esc(row[i] || '')}</td>`).join('')}</tr>`;
+      }
+      out += `<div class="paper letter">
+        <div class="lt-top"><span>${esc(L.postOffice || '　　　　')}郵局</span><b>存 證 信 函 用 紙</b><span>存證信函第　${esc(L.postNo || '　　　　')}　號</span></div>
+        <table class="lt-hd">${hd('一', '寄件人', S1)}${hd('二', '收件人', R)}${hd('三', '副本<br>收件人', C)}</table>
+        <div class="lt-note">（本欄姓名、地址不敷填寫時，請另紙聯記）</div>
+        <table class="lt-grid">${grid}</table>
+        <div class="lt-foot">本存證信函共　${pages}　頁，正本　　份，存證費　　　元，副本　　份，存證費　　　元，附件　${esc(L.attach || '　')}　張，存證費　　　元，加具副本　　份，存證費　　　元，合計　　　　元。</div>
+        <table class="lt-stamp"><tr><td>經　　　　　　郵局<br>　　年　　月　　日證明正本內容完全相同</td><td class="box">郵　戳</td><td class="box">經辦員</td><td class="box">主　管</td></tr></table>
+        <div class="lt-memo">備註：一、存證信函需送交郵局辦理證明手續後始有效，自交寄之日起由郵局保存之副本，於三年期滿後銷燬之。二、在一頁內如有塗改增刪，應於備註欄內註明，並蓋用寄件人印章，但塗改增刪每頁至多不得逾二十字。三、每件一式三份，用不脫色筆或打字機複寫，或書寫後複印、影印，每格限書一字，色澤明顯、字跡端正。</div>
+        <div class="lt-pg">第 ${p + 1} 頁／共 ${pages} 頁</div>
+      </div>`;
+    }
+    return out;
+  }
+  const LT_STATUS = { draft: ['草稿', 'b-warn'], sent: ['已寄出', 'b-ok'], replied: ['已回覆', 'b-hearing'] };
+  function letterItem(L) {
+    const c = L.caseId && DB.get('case', L.caseId);
+    const [sn, sc] = LT_STATUS[L.status] || LT_STATUS.draft;
+    return `<div class="item clickable" data-act="go" data-h="#/letter/${L.id}"><div class="main-col">
+      <div class="t">${esc(L.title)} <span class="badge ${sc}">${sn}</span></div>
+      <div class="s">${[ltPeople(L.receivers).names && '致 ' + ltPeople(L.receivers).names, c && c.title, L.sentDate ? '寄出 ' + dlabel(L.sentDate) : '更新 ' + new Date(L.updatedAt).toLocaleDateString('zh-TW'), ltPages(L) + ' 頁'].filter(Boolean).map(esc).join('　·　')}</div></div></div>`;
+  }
+  function newLetterDialog(caseId) {
+    formDialog({
+      title: '撰寫存證信函', saveText: '建立',
+      body: `${F.sel('caseId', '案件', caseOpts('（不連結案件）'), caseId || '', { full: true })}
+        <div class="tpl-grid">${Object.entries(LT_TPL).map(([k, t], i) => `<label><input type="radio" name="tpl" value="${k}" ${i === 0 ? 'checked' : ''}>${t.n}</label>`).join('')}</div>
+        <p class="small muted" style="grid-column:1/-1;margin:0">選擇案件會自動帶入：委任人為寄件人、對造為收件人；「律師函」以事務所律師為寄件人。</p>`,
+      onSave(d) { location.hash = '#/letter/' + makeLetter(d.tpl, d.caseId).id; },
+    });
+  }
+  function makeLetter(k, caseId) {
+    const t = LT_TPL[k] || LT_TPL.blank; const c = caseId && DB.get('case', caseId); const st = S.get();
+    const senders = t.lawyer
+      ? [{ name: `${st.firm ? st.firm + '　' : ''}${lawyerName((c && c.ourLawyer) || st.lawyer || '○○○')}`, addr: st.firmAddr || '' }]
+      : [{ name: (c && c.client) || '', addr: '' }];
+    let body = t.body;
+    if (t.lawyer && c && c.client) body = body.replace('○○○（下稱委任人）', `${c.client}（下稱委任人）`);
+    return DB.put('letter', { tpl: k, title: t.n, caseId: caseId || '', status: 'draft', senders, receivers: [{ name: (c && c.opponent) || '', addr: '' }], cc: [], body, hang: true, replyDays: 7 });
+  }
+  function pageLetters(q) {
+    setTitle('存證信函', `<button class="btn primary" data-act="newLetter">＋ 撰寫存證信函</button>`);
+    const st = q.get('s') || 'all';
+    const list = DB.all('letter').filter((L) => st === 'all' || L.status === st).sort((a, b) => b.updatedAt - a.updatedAt);
+    const seg = [['all', '全部'], ...Object.entries(LT_STATUS).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button class="${k === st ? 'on' : ''}" data-act="go" data-h="#/letters?s=${k}">${n}</button>`).join('');
+    return `<div class="toolbar"><div class="seg">${seg}</div></div>
+      <div class="card"><div class="list">${list.map(letterItem).join('') || '<div class="empty">尚無存證信函。範本：催告清償借款、催告租金並終止租約、催告履行並解除契約、撤銷意思表示、勞工催告給付工資、勞工終止勞動契約、律師函。<br>依郵局「存證信函用紙」格式（每頁 10 行 × 20 格）自動排版，直接列印一式三份送郵局。</div>'}</div></div>`;
+  }
+  const personRows = (key, list) => `<div data-plist="${key}">${(list.length ? list : [{ name: '', addr: '' }]).map((p, i) => `<div class="party-row" data-i="${i}"><input type="text" data-p="name" value="${esc(p.name)}" placeholder="姓名／名稱" style="grid-column:1/3"><button class="x" data-act="ltDelP" data-k="${key}" data-i="${i}">×</button><textarea data-p="addr" rows="2" placeholder="詳細地址">${esc(p.addr)}</textarea></div>`).join('')}</div><button class="btn sm" data-act="ltAddP" data-k="${key}">＋ 新增</button>`;
+  let ltState = null;
+  function pageLetter(id) {
+    const L = DB.get('letter', id);
+    if (!L) return notFound();
+    setTitle(L.title, `<button class="btn" data-act="togglePv">預覽</button>
+      <button class="btn" data-act="letterDoc">下載 Word</button>
+      <button class="btn primary" data-act="letterPrint">列印／PDF</button>
+      <button class="btn danger" data-act="delLetter">刪除</button>`);
+    const tab = (ltState && ltState.id === id && ltState.tab) || 'text';
+    ltState = { id, tab }; edState = ltState;
+    const pv = Store.get('s:pv', true);
+    return `<div class="ed-tabs seg"><button data-act="edTab" data-t="meta" class="${tab === 'meta' ? 'on' : ''}">寄件資料</button><button data-act="edTab" data-t="text" class="${tab === 'text' ? 'on' : ''}">內文</button><button data-act="edTab" data-t="pv" class="${tab === 'pv' ? 'on' : ''}">預覽</button></div>
+    <div class="ed ${pv ? '' : 'nopv'}" data-tab="${tab}" id="ed">
+      <div class="ed-meta">
+        <div class="sect"><b>信函</b>
+          ${F.text('title', '名稱（內部用）', L.title)}
+          ${F.sel('caseId', '案件', caseOpts('（不連結案件）'), L.caseId)}
+          ${F.sel('status', '狀態', Object.entries(LT_STATUS).map(([k, v]) => [k, v[0]]), L.status)}
+          ${F.text('sentDate', '交寄日', L.sentDate, { type: 'date' })}
+          ${F.text('postOffice', '郵局', L.postOffice, { ph: '臺北○○' })}
+          ${F.text('postNo', '存證號碼', L.postNo)}
+          ${F.text('attach', '附件張數', L.attach, { inputmode: 'numeric' })}
+          ${F.text('replyDays', '催告期間（函到 N 日內）', L.replyDays, { type: 'number' })}
+          <button class="btn sm" data-act="ltDeadline">加入回覆期限到行事曆</button></div>
+        <div class="sect"><b>一、寄件人</b>${personRows('senders', L.senders || [])}</div>
+        <div class="sect"><b>二、收件人</b>${personRows('receivers', L.receivers || [])}</div>
+        <div class="sect"><b>三、副本收件人</b>${personRows('cc', L.cc || [])}</div>
+      </div>
+      <div class="ed-text">
+        <div class="ed-tools">
+          <button data-lins="1">一、</button><button data-lins="2">（一）</button>
+          ${['台端', '貴公司', '函到○日內', '新臺幣○元', '民國○年○月○日', '以維權益。'].map((x) => `<button data-lins="t" data-v="${x}">${x}</button>`).join('')}
+          <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="ltHang" ${L.hang !== false ? 'checked' : ''}>條列續行縮排</label>
+          <span class="sp"></span><span class="small muted" id="ltInfo"></span>
+        </div>
+        <textarea id="body" spellcheck="false" style="border-top-left-radius:0" placeholder="直接輸入內文；每格一字（英數字自動轉為全形），換行即換到下一行。">${esc(L.body)}</textarea>
+        <div class="small muted" style="padding:6px 2px" id="ltPos"></div>
+      </div>
+      <div class="ed-pv" id="pv">${letterHTML(L)}</div>
+    </div>`;
+  }
+  function bindLetterEditor() {
+    const ed = $('#ed'); if (!ed) return;
+    const id = ltState.id; const body = $('#body', ed);
+    const info = () => {
+      const L = DB.get('letter', id); if (!L) return;
+      const n = [...FW(body.value.replace(/\s/g, ''))].length;
+      $('#ltInfo', ed).textContent = `${n} 字・${ltPages(L)} 頁`;
+      const rows = gridRows(body.value.slice(0, body.selectionStart), $('#ltHang', ed).checked);
+      const r = Math.max(0, rows.length - 1); const col = rows.length ? rows[r].length : 0;
+      $('#ltPos', ed).textContent = `游標位置：第 ${Math.floor(r / LT_ROWS) + 1} 頁 第 ${r % LT_ROWS + 1} 行 第 ${Math.min(col + 1, LT_COLS)} 格`;
+    };
+    const doSave = () => {
+      const L = DB.get('letter', id); if (!L || !ed.isConnected) return;
+      $$('.ed-meta .f input, .ed-meta .f select', ed).forEach((el) => { if (el.name) L[el.name] = el.value; });
+      L.replyDays = L.replyDays === '' ? '' : +L.replyDays;
+      ['senders', 'receivers', 'cc'].forEach((k) => { L[k] = $$(`[data-plist="${k}"] .party-row`, ed).map((r) => ({ name: $('[data-p=name]', r).value, addr: $('[data-p=addr]', r).value })).filter((p) => p.name || p.addr); });
+      L.body = body.value; L.hang = $('#ltHang', ed).checked;
+      DB.put('letter', L);
+      $('#pageTitle').textContent = L.title;
+      $('#pv').innerHTML = letterHTML(L); fitPv(); info();
+    };
+    const save = debounce(doSave, 350);
+    ed.addEventListener('input', save);
+    ed.addEventListener('change', save);
+    ['keyup', 'click', 'select'].forEach((ev) => body.addEventListener(ev, info));
+    $('.ed-tools', ed).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lins]'); if (!b) return;
+      e.preventDefault();
+      const k = b.dataset.lins; const pos = body.selectionStart; const v = body.value;
+      const nl = pos === 0 || v[pos - 1] === '\n' ? '' : '\n';
+      insertAtCursor(body, k === 't' ? b.dataset.v : nl + nextLabel(+k - 1, v.slice(0, pos) + nl));
+      save();
+    });
+    body.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        const pos = body.selectionStart; const v = body.value;
+        const line = v.slice(v.lastIndexOf('\n', pos - 1) + 1, pos);
+        const i = LV.findIndex((l) => l.re.test(line));
+        if (i >= 0 && i < 2 && line.trim() !== line.match(LV[i].re)[0]) { e.preventDefault(); insertAtCursor(body, '\n' + nextLabel(i, v.slice(0, pos) + '\n')); save(); }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); doSave(); toast('已儲存'); }
+    });
+    window.__flushBrief = doSave;
+    fitPv(); info();
+  }
+  function letterDoc(L) {
+    const css = `body{font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:12pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:1pt 3pt;vertical-align:middle}.lt-grid td{width:4.6%;height:20pt;text-align:center;font-size:15pt}.lt-grid th{font-size:8pt;font-weight:normal}.lt-top{text-align:center;font-size:16pt}.lt-memo,.lt-note,.lt-pg{font-size:8pt}.lt-foot{font-size:10pt;margin:4pt 0}.pre{white-space:pre-wrap}`;
+    const inner = letterHTML(L).replace(/<\/div>\s*<div class="paper letter">/g, '</div><br clear="all" style="page-break-before:always"><div class="paper letter">');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:1.5cm 1.5cm 1.5cm 2cm}${css}</style></head><body>${inner}</body></html>`;
+    download(`存證信函-${L.title}.doc`, html, 'application/msword');
   }
 
   /* ================================================================== *
@@ -1145,6 +1338,7 @@
       <div class="card"><h2>事務所與預設值</h2><form data-form="settings" class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
         ${F.text('firm', '事務所名稱', s.firm)}
         ${F.text('lawyer', '律師姓名（預設承辦人）', s.lawyer)}
+        ${F.text('firmAddr', '事務所地址（律師函寄件地址）', s.firmAddr, { full: true })}
         ${F.text('rate', '預設時薪（元）', s.rate, { inputmode: 'numeric' })}
         ${F.sel('unit', '計時器進位單位', [[1, '1 分鐘'], [6, '6 分鐘（0.1 小時）'], [15, '15 分鐘'], [30, '30 分鐘']], s.unit)}
         ${F.text('remindDays', '期日預設提前提醒（日）', s.remindDays, { type: 'number' })}
@@ -1184,12 +1378,14 @@
     const rets = DB.all('retainer').filter((r) => hit(r.client, r.contact, r.taxId, r.scope, r.notes));
     const times = DB.all('time').filter((t) => hit(t.desc, t.client, t.category)).sort((a, b) => b.date.localeCompare(a.date));
     const logs = DB.all('log').filter((l) => hit(l.text));
+    const letters = DB.all('letter').filter((L) => hit(L.title, L.body, L.postNo, ...['senders', 'receivers', 'cc'].flatMap((k) => (L[k] || []).map((x) => x.name))));
     const sec = (n, arr, f) => arr.length ? `<div class="card"><h2>${n}<span class="badge">${arr.length}</span></h2><div class="list">${arr.slice(0, 30).map(f).join('')}</div></div>` : '';
-    const total = cases.length + briefs.length + evs.length + rets.length + times.length + logs.length;
+    const total = cases.length + briefs.length + evs.length + rets.length + times.length + logs.length + letters.length;
     return total ? `<div class="grid g2">
       ${sec('案件', cases, (c) => `<div class="item clickable" data-act="go" data-h="#/case/${c.id}"><div class="main-col"><div class="t">${esc(c.title)}</div><div class="s">${esc([c.client, c.court, caseNo(c)].filter(Boolean).join('　·　'))}</div></div></div>`)}
       ${sec('法律顧問', rets, (r) => `<div class="item clickable" data-act="go" data-h="#/retainer/${r.id}"><div class="main-col"><div class="t">${esc(r.client)}</div></div></div>`)}
       ${sec('書狀', briefs, briefItem)}
+      ${sec('存證信函', letters, letterItem)}
       ${sec('期日', evs, (e) => evItem(e))}
       ${sec('工時', times, timeItem)}
       ${sec('進度紀錄', logs, (l) => `<div class="item clickable" data-act="go" data-h="#/case/${l.caseId}"><div class="main-col"><div class="t">${esc(l.text)}</div><div class="s">${dlabel(l.date)}　${esc(caseName(l.caseId))}</div></div></div>`)}
@@ -1201,6 +1397,7 @@
     const it = (h, n, p) => `<a class="card" href="${h}"><svg viewBox="0 0 24 24">${p}</svg>${n}</a>`;
     return `<div class="more-grid">
       ${it('#/time', '工時', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>')}
+      ${it('#/letters', '存證信函', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}
       ${it('#/calc', '期限計算', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>')}
       ${it('#/settings', '設定・備份', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>')}
     </div>`;
@@ -1256,6 +1453,10 @@
     b.body = '一、被告主張原告「對於所擔任之工作確不能勝任」，顯無理由：\n（一）按勞動基準法第11條第5款規定……雇主須已使用勞動基準法所賦予之各種手段，仍無法改善，始得終止勞動契約（最高法院96年度台上字第2630號判決意旨參照）。\n（二）原告任職期間考核均為甲等（原證5），被告從未提供輔導或調職機會（原證6）。\n二、原告請求特休未休工資部分：\n1.原告113年度尚有特休12日未休（原證7）。\n2.依勞動基準法第38條第4項，被告應發給工資。\n三、綜上，懇請　鈞院鑒核，賜判決如原告訴之聲明，以維權益。';
     b.evidences = { 原證5: '原告歷年考核表影本', 原證6: '電子郵件往來紀錄影本', 原證7: '出勤及特休紀錄' };
     DB.put('brief', b);
+    const lt = makeLetter('rent', '');
+    Object.assign(lt, { title: '催告租金並終止租約（○○路房屋）', senders: [{ name: '趙○○', addr: '臺北市大安區○○路○段○號○樓' }], receivers: [{ name: '錢○○', addr: '新北市板橋區○○街○號' }],
+      body: '一、緣台端向本人承租坐落新北市板橋區○○街○號三樓之房屋，約定每月租金新臺幣（下同）18,000元，詎台端自民國115年9月起即未給付租金，迄今積欠3個月，計54,000元，遲付租金總額已達二個月之租額。\n二、爰依民法第440條第1項、第2項規定，以本函催告台端於函到7日內給付積欠租金，如逾期未付，即以本函為終止租賃契約之意思表示，不另通知，台端應即遷讓返還房屋，並給付相當於租金之不當得利，以維權益。' });
+    DB.put('letter', lt);
     const ret = DB.put('retainer', { client: '○○國際股份有限公司', taxId: '12345678', contact: '法務 周小姐', phone: '02-2345-6789', start: addMonths(t, -5).slice(0, 8) + '01', end: addDays(addMonths(addMonths(t, -5).slice(0, 8) + '01', 12), -1), fee: '30000', feeCycle: 'month', quotaHours: 5, quotaCycle: 'month', overRate: '6000', scope: '一般法律諮詢、契約審閱、勞資爭議處理' });
     const ret2 = DB.put('retainer', { client: '○○診所', start: addMonths(t, -11), end: addDays(t, 20), fee: '120000', feeCycle: 'year', quotaHours: 20, quotaCycle: 'year', overRate: '5000' });
     const items = [[-1, 90, '審閱經銷合約並提供修改意見', '審閱合約'], [-3, 30, '電話諮詢：員工競業禁止條款效力', '電話'], [-6, 120, '出席勞資會議', '會議'], [-8, 60, '撰擬存證信函', '撰擬文件'], [-12, 45, '諮詢：個資外洩通報義務', '諮詢']];
@@ -1292,6 +1493,8 @@
       case 'case': html = pageCase(id); break;
       case 'briefs': html = pageBriefs(q); break;
       case 'brief': html = pageBrief(id); break;
+      case 'letters': html = pageLetters(q); break;
+      case 'letter': html = pageLetter(id); break;
       case 'retainers': html = pageRetainers(); break;
       case 'retainer': html = pageRetainer(id, q); break;
       case 'time': html = pageTime(q); break;
@@ -1304,9 +1507,10 @@
     main.innerHTML = html;
     main.scrollTop = keepScroll;
     lastRoute = location.hash;
-    const navKey = { case: 'cases', brief: 'briefs', retainer: 'retainers', search: '' }[name] ?? name;
-    $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more'].includes(name))));
+    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', search: '' }[name] ?? name;
+    $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more', 'letters', 'letter'].includes(name))));
     if (name === 'brief') bindBriefEditor();
+    if (name === 'letter') bindLetterEditor();
     if (name === 'calc') bindCalc();
     if (name !== 'search') $('#q').value = '';
   }
@@ -1327,6 +1531,24 @@
       eventForm({}, { type: 'deadline', caseId: calcState.caseId, date: res.end, title: `${r.k === 'custom' ? '' : r.n}期間屆滿`, basis: `${r.law || ''}（${calcState.days}日${+calcState.travel ? `＋在途${calcState.travel}日` : ''}${calcState.deposit ? '，寄存送達' : ''}，送達日 ${rocShort(calcState.base)}）` });
     },
     newBrief: (el) => newBriefDialog(el.dataset.case),
+    newLetter: (el) => newLetterDialog(el.dataset.case),
+    delLetter: async () => { if (await ask('確定刪除這封存證信函？', '刪除')) { window.__flushBrief = null; DB.remove('letter', ltState.id); location.hash = '#/letters'; } },
+    letterPrint: () => { window.__flushBrief && window.__flushBrief(); printNode(letterHTML(DB.get('letter', ltState.id))); },
+    letterDoc: () => { window.__flushBrief && window.__flushBrief(); letterDoc(DB.get('letter', ltState.id)); },
+    ltAddP: (el) => { flushBrief(); const L = DB.get('letter', ltState.id); const list = [...(L[el.dataset.k] || [])]; if (!list.length) list.push({ name: '', addr: '' }); list.push({ name: '', addr: '' }); L[el.dataset.k] = list; DB.put('letter', L); render(); },
+    ltDelP: (el) => {
+      flushBrief(); const L = DB.get('letter', ltState.id);
+      const row = el.closest('.party-row'); const list = [...(L[el.dataset.k] || [])];
+      const i = +el.dataset.i; if (i < list.length) list.splice(i, 1); else row.remove();
+      L[el.dataset.k] = list; DB.put('letter', L); render();
+    },
+    ltDeadline: () => {
+      window.__flushBrief && window.__flushBrief(); const L = DB.get('letter', ltState.id);
+      if (!isDate(L.sentDate)) { toast('請先填寫交寄日'); return; }
+      const n = +L.replyDays || 7;
+      const res = computeDeadline({ base: addDays(L.sentDate, 1), days: n });
+      eventForm({}, { type: 'deadline', caseId: L.caseId, date: res.end, title: `存證信函回覆期限（${ltPeople(L.receivers).names || '收件人'}）`, basis: `${rocShort(L.sentDate)} 交寄存證信函，函到${n}日內；以交寄翌日送達估算，請依回執送達日調整` });
+    },
     delBrief: async () => { if (await ask('確定刪除這份書狀？', '刪除')) { DB.remove('brief', edState.id); location.hash = '#/briefs'; } },
     briefPrint: () => (window.__flushBrief && window.__flushBrief(), 0) || printNode(briefHTML(DB.get('brief', edState.id))),
     briefDoc: () => (window.__flushBrief && window.__flushBrief(), 0) || briefDoc(DB.get('brief', edState.id)),

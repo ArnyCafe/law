@@ -298,3 +298,30 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; grid-column: 1 / -1; }
 .tpl-grid label { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
 .tpl-grid label:has(input:checked) { border-color: var(--accent-2); background: var(--accent-soft); }
+
+/* 存證信函用紙 */
+.paper.letter { padding: 14mm 14mm 12mm 18mm; font-size: 11pt; line-height: 1.4; margin-bottom: 16px; }
+.letter .lt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6pt; font-size: 10.5pt; }
+.letter .lt-top b { font-size: 18pt; letter-spacing: .15em; }
+.letter table { width: 100%; border-collapse: collapse; margin: 0; font-size: 11pt; }
+.letter td, .letter th { border: 1px solid #000; }
+.letter .lt-hd td { padding: 2pt 5pt; vertical-align: middle; }
+.letter .lt-hd .lab { width: 17%; text-align: left; white-space: nowrap; }
+.letter .lt-hd .k { width: 13%; white-space: nowrap; border-right: 0; }
+.letter .lt-hd .v { border-left: 0; min-height: 1.4em; }
+.letter .pre { white-space: pre-wrap; }
+.letter .lt-note { font-size: 8.5pt; text-align: right; margin: 1pt 0 4pt; }
+.letter .lt-grid { table-layout: fixed; }
+.letter .lt-grid th { font-size: 7.5pt; font-weight: 400; height: 5mm; padding: 0; text-align: center; }
+.letter .lt-grid th:first-child, .letter .lt-grid .corner { width: 6.5%; }
+.letter .lt-grid .corner { line-height: 1.05; font-size: 7pt; }
+.letter .lt-grid td { height: 11.5mm; text-align: center; vertical-align: middle; font-size: 17pt; padding: 0; line-height: 1; }
+.letter .lt-foot { font-size: 9.5pt; margin: 5pt 0 3pt; text-align: justify; }
+.letter .lt-stamp td { font-size: 9.5pt; padding: 3pt 5pt; height: 15mm; vertical-align: top; }
+.letter .lt-stamp td.box { width: 15%; text-align: center; color: #555; }
+.letter .lt-memo { font-size: 7.5pt; line-height: 1.45; margin-top: 4pt; text-align: justify; }
+.letter .lt-pg { font-size: 8pt; text-align: right; color: #555; margin-top: 2pt; }
+@media print {
+  .print-root .paper.letter { padding: 0; margin: 0; break-after: page; page-break-after: always; }
+  .print-root .paper.letter:last-child { break-after: auto; page-break-after: auto; }
+}
