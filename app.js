@@ -430,7 +430,7 @@
   /* ------------------------------------------------------------------ *
    * detail panel (tabs)
    * ------------------------------------------------------------------ */
-  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['hist', '沿革對照']];
+  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['hist', '沿革・理由']];
 
   function renderDetail(no, tab = 'note', filter) {
     const cs = casesFor(no).length;
@@ -456,6 +456,7 @@
   function fillPanel(panel, no, tab, filter) {
     InkPad.disposeIn(panel);
     panel.innerHTML = '';
+    panel._tok = null; // cancels a 沿革 panel that is still loading
     if (tab === 'note') panelNote(panel, no);
     else if (tab === 'ink') panelInk(panel, no);
     else if (tab === 'cases') panelCases(panel, no, filter);
@@ -551,7 +552,83 @@
     return (o[a.type] - o[b.type]) || String(b.date || '').localeCompare(String(a.date || ''), 'zh-Hant');
   }
 
+  /* ---------- 立法院「法條沿革」: every version of an article with its 立法／修正理由 ---------- */
+  const histLoading = new Map();
+  const hasHist = (id = LAW.id) => !!(LAWINFO.get(id) || {}).hist;
+  function loadHist(id) {
+    if (self.LAW_HIST && self.LAW_HIST[id]) return Promise.resolve(self.LAW_HIST[id]);
+    if (!hasHist(id)) return Promise.resolve(null);
+    if (!histLoading.has(id)) {
+      histLoading.set(id, new Promise((res, rej) => {
+        const sc = document.createElement('script');
+        sc.src = `data/laws/${id}.hist.js`;
+        sc.onload = () => res(self.LAW_HIST && self.LAW_HIST[id]);
+        sc.onerror = () => { histLoading.delete(id); rej(new Error('無法載入沿革資料（請確認網路，或先在有網路時開啟一次）')); };
+        document.head.append(sc);
+      }));
+    }
+    return histLoading.get(id);
+  }
+  // 立法院 dates are 民國 YYYMMDD (the day the Legislative Yuan passed the text)
+  const lyDate = (d) => `民國 ${+d.slice(0, 3)} 年 ${+d.slice(3, 5)} 月 ${+d.slice(5, 7)} 日`;
+  const lyShort = (d) => `${+d.slice(0, 3)}.${d.slice(3, 5)}.${d.slice(5, 7)}`;
+  const REASON = { 制定: '立法理由', 增訂: '增訂理由', 修正: '修正理由' };
+  const noReason = (v) => (v.k === '制定' && +v.d.slice(0, 3) < 30 ? '民國 18～19 年制定時的立法理由，立法院資料庫未收錄。' : '立法院資料庫未收錄本次理由。');
+  const linesHTML = (lines) => lines.map((l) => `<p class="${lineClass(l)}">${esc(l.t)}</p>`).join('');
+
+  async function panelHistLY(panel, no) {
+    const tok = (panel._tok = {});
+    panel.append(h(`<p class="muted">載入沿革與理由…</p>`));
+    let H;
+    try { H = await loadHist(LAW.id); } catch (e) { if (panel._tok === tok) { panel.innerHTML = ''; panel.append(h(`<p class="muted">${esc(e.message)}</p>`)); } return; }
+    if (panel._tok !== tok || !panel.isConnected) return;
+    panel.innerHTML = '';
+    const vs = (H && H.arts[no]) || [];
+    const nr = vs.filter((v) => v.r).length;
+    panel.append(h(`<div class="hist-h"><h4>${label(no)}的沿革與理由</h4><span class="muted">${vs.length} 個版本・理由 ${nr} 則・日期為立法院三讀通過日・資料來源：立法院法律系統</span></div>`));
+    if (!vs.length) { panel.append(h(`<p class="muted">立法院資料庫沒有本條的沿革資料。</p>`)); return; }
+
+    let ctrl = null, sb, sa, out;
+    if (vs.length > 1) {
+      ctrl = h(`<div class="cmp-ctrl"><b>新舊條文對照</b><select data-k="b"></select><span>對照</span><select data-k="a"></select></div>`);
+      const opt = (idx) => vs.map((v, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>${lyShort(v.d)} ${v.k}${i === vs.length - 1 ? '（現行）' : ''}</option>`).join('');
+      sb = ctrl.querySelector('[data-k=b]'); sa = ctrl.querySelector('[data-k=a]');
+      sb.innerHTML = opt(vs.length - 1); sa.innerHTML = opt(vs.length - 2);
+      out = h(`<div></div>`);
+      const draw = () => {
+        const nb = vs[+sb.value], na = vs[+sa.value];
+        out.innerHTML = '';
+        out.append(compareTable(na.lines, nb.lines, `${lyShort(nb.d)} ${nb.k}`, `${lyShort(na.d)} ${na.k}`));
+      };
+      sb.onchange = sa.onchange = draw;
+      ctrl._draw = draw;
+      panel.append(ctrl, h(`<div class="legend"><ins class="d">新增文字</ins>　<del class="d">刪除文字</del>　左欄為較新版本，右欄為比較版本</div>`), out);
+      draw();
+    }
+
+    const list = h(`<div class="vers"></div>`);
+    [...vs].reverse().forEach((v, j) => {
+      const i = vs.length - 1 - j, isCur = i === vs.length - 1;
+      list.append(h(`<div class="ver${isCur ? ' cur' : ''}">
+        <div class="ver-h"><span class="tl-date">${lyDate(v.d)}</span><span class="badge ${v.k === '修正' ? 'b-amend' : v.k === '增訂' ? 'b-new' : ''}">${esc(v.k)}</span>${isCur ? '<span class="badge b-j">現行</span>' : ''}
+          ${i > 0 ? `<button class="linkish" data-vdiff="${i}">與前一版比較</button>` : ''}</div>
+        <div class="ver-r"><div class="vr-h">${REASON[v.k] || '理由'}</div>${v.r ? `<div class="vr-t">${esc(v.r)}</div>` : `<div class="muted">${noReason(v)}</div>`}</div>
+        <details class="ver-t"${isCur ? '' : ' open'}><summary>${isCur ? '本版條文（即現行條文）' : '本版條文'}</summary><div class="ver-body">${linesHTML(v.lines)}</div>
+          ${v.ly ? `<div class="ver-ly"><span class="muted">立法院資料庫錄載的文字（與現行公布文字的標點或用字略有出入）：</span>${linesHTML(v.ly)}</div>` : ''}</details>
+      </div>`));
+    });
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-vdiff]');
+      if (!b || !ctrl) return;
+      const i = +b.dataset.vdiff;
+      sb.value = i; sa.value = i - 1; ctrl._draw();
+      ctrl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    panel.append(list);
+  }
+
   function panelHist(panel, no) {
+    if (hasHist()) { panelHistLY(panel, no); return; }
     if (!LAW.amendments) {
       // only the official history note is available: list the entries that name this article
       const hs = histFor(no);
@@ -1862,6 +1939,20 @@
         am.changes.forEach((c) => {
           const t = h(`<div class="a-art"><span>${label(c.no)}</span><span class="badge ${c.type === 'add' ? 'b-new' : 'b-amend'}">${c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正'}</span><button class="btn small" data-go="${c.no}">看現行條文</button></div>`);
           body.append(t, compareTable(c.old, c.new, `修正條文（${am.roc}）`, c.type === 'add' ? '原條文（無）' : '修正前條文'));
+          if (hasHist()) {
+            const slot = h(`<div class="ver-r am-r"></div>`);
+            body.append(slot);
+            // match this change to the 立法院 version of the same article (same order of amendments)
+            loadHist(LAW.id).then((H) => {
+              const vs = (H && H.arts[c.no]) || [];
+              const mine = ART_CHANGES.get(c.no) || [];
+              const off = vs.length && vs[0].k === '制定' ? 1 : 0;
+              const j = mine.findIndex((x) => x.am === am);
+              const v = vs.length === mine.length + off && j >= 0 ? vs[j + off] : null;
+              if (v && v.r) slot.innerHTML = `<div class="vr-h">${REASON[v.k] || '理由'}（立法院 ${lyShort(v.d)} 通過）</div><div class="vr-t">${esc(v.r)}</div>`;
+              else slot.remove();
+            }).catch(() => slot.remove());
+          }
         });
         if (!am.changes.length) body.append(h(`<p class="muted">${esc(am.desc)}</p>`));
       };
@@ -1994,9 +2085,12 @@
       await Promise.all(ALL_IDS.map((id) => loadLaw(id).catch(() => null)));
       if (my !== searchToken) return;
     }
+    const laws = searchAll ? ALL_IDS.filter((id) => self.LAWS && self.LAWS[id]).map(lawOf) : [LAW];
+    // 立法／修正理由 are searchable too (loaded on demand)
+    await Promise.all(laws.filter((l) => hasHist(l.id)).map((l) => loadHist(l.id).catch(() => null)));
+    if (my !== searchToken) return;
     $('#main').scrollTop = 0;
     const ref = parseRef(q);
-    const laws = searchAll ? ALL_IDS.filter((id) => self.LAWS && self.LAWS[id]).map(lawOf) : [LAW];
     // snippet around the first hit; with several keywords, show a window that covers as many as possible
     const snip = (t, n = 40) => {
       const hs = findHits(t, q);
@@ -2005,7 +2099,7 @@
       const s = Math.max(0, i - n), e = Math.min(t.length, Math.max(last ? last.e : i, i + 4) + n);
       return (s ? '…' : '') + renderLineHTML(t.slice(s, e), { hits: findHits(t.slice(s, e), q) }) + (e < t.length ? '…' : '');
     };
-    const ra = [], rn = [], rc = [], perLaw = new Map();
+    const ra = [], rn = [], rc = [], rr = [], perLaw = new Map();
     laws.forEach((law) => {
       law.articles.forEach((a) => {
         const t = artText(a);
@@ -2017,12 +2111,14 @@
         const t = [c.title, c.topic, c.summary, Store.get('cnote:' + c.id, '')].join('　');
         if (matchAll(t, q)) rc.push({ law, c, html: snip(t, 50) });
       });
+      const H = self.LAW_HIST && self.LAW_HIST[law.id];
+      if (H) law.articles.forEach((a) => (H.arts[a.no] || []).forEach((v) => { if (v.r && rr.length < MAX_RESULTS && matchAll(v.r, q)) rr.push({ law, no: a.no, v, html: snip(v.r, 50) }); }));
     });
     const total = ra.length + (ra.over || 0);
     const nm = (law) => (searchAll ? esc(law.short) : '');
     v.innerHTML = `<div class="page-h"><h2>搜尋「${esc(terms(q).join('」＋「'))}」</h2>
       <span class="seg sc-scope"><button data-scope="law" class="${searchAll ? '' : 'on'}">${esc(LAW.short)}</button><button data-scope="all" class="${searchAll ? 'on' : ''}">全部法規</button></span>
-      <span class="muted">條文 ${total}・註記 ${rn.length}・判解函釋 ${rc.length}</span></div>`;
+      <span class="muted">條文 ${total}・註記 ${rn.length}・判解函釋 ${rc.length}${rr.length ? `・立法／修正理由 ${rr.length}` : ''}</span></div>`;
     if (searchAll && perLaw.size > 1) v.append(h(`<div class="chips sc-laws">${[...perLaw].map(([id, n]) => `<button class="chip" data-jump-res="${id}">${esc(lawShort(id))} ${n}</button>`).join('')}</div>`));
     if (ref) {
       const law = lawOf(ref.law);
@@ -2041,7 +2137,8 @@
     }
     if (rn.length) { sec('我的註記'); rn.forEach((r) => v.append(h(`<div class="result" data-go="${r.no}" data-law="${r.law.id}" data-tab="note"><div class="r-h">${nm(r.law)}${label(r.no)}・註記</div><div class="r-t">${r.html}</div></div>`))); }
     if (rc.length) { sec('判解函釋'); rc.forEach((r) => v.append(h(`<div class="result" data-go="${(r.c.arts || [])[0] || ''}" data-law="${r.law.id}" data-tab="cases"><div class="r-h">${TYPE_NAME[r.c.type]}・${esc(r.c.title)}　${nm(r.law)}${(r.c.arts || []).map(label).join('、')}</div><div class="r-t">${r.html}</div></div>`))); }
-    if (!total && !rn.length && !rc.length && !ref) v.append(h(`<div class="empty">找不到「${esc(q)}」${searchAll ? '' : `<br><button class="btn" data-scope="all" style="margin-top:12px">改搜尋全部法規</button>`}</div>`));
+    if (rr.length) { sec('立法／修正理由'); rr.forEach((r) => v.append(h(`<div class="result" data-go="${r.no}" data-law="${r.law.id}" data-tab="hist"><div class="r-h">${nm(r.law)}${label(r.no)}・${REASON[r.v.k] || '理由'}（${lyShort(r.v.d)} ${esc(r.v.k)}）</div><div class="r-t">${r.html}</div></div>`))); }
+    if (!total && !rn.length && !rc.length && !rr.length && !ref) v.append(h(`<div class="empty">找不到「${esc(q)}」${searchAll ? '' : `<br><button class="btn" data-scope="all" style="margin-top:12px">改搜尋全部法規</button>`}</div>`));
   }
 
   /* ------------------------------------------------------------------ *
