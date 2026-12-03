@@ -2,6 +2,8 @@
 
 律師用的書狀撰寫、期日期限、案件、法律顧問與工時管理 App。純前端 PWA，不需後端；iPad 加入主畫面、Mac 加入 Dock 後即為獨立 App，首次開啟後可離線使用。
 
+完整繁體中文使用說明書：[`manual.html`](manual.html)（App 內左側選單「使用說明」，可離線閱讀、可列印）。
+
 ## 功能
 
 | 模組 | 說明 |
@@ -42,6 +44,7 @@
 
 ```
 index.html  app.css  app.js   前端（無相依套件）
+manual.html                    使用說明書
 sw.js  manifest.webmanifest    離線快取與安裝
 icons/                         App 圖示（tools/make_casebook_icons.py 產生）
 ```

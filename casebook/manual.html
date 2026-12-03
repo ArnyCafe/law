@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>律師案件簿使用說明書</title>
+<meta name="description" content="律師案件簿（iPad／Mac）完整使用說明：案件、期日、期限計算、書狀、存證信函、法律顧問、工時、證書套印與行事曆同步。">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root {
+  --bg: #f5f6f8; --panel: #fff; --ink: #1c2430; --ink-2: #5b6573; --ink-3: #8c95a1;
+  --line: #e3e6eb; --accent: #1d3557; --accent-2: #2f6db5; --accent-soft: #e7eef8;
+  --red: #c0392b; --red-soft: #fdecea; --amber: #a86400; --amber-soft: #fff3dc;
+  --green: #1e7f4f; --green-soft: #e3f4ea; --code: #eef1f5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101317; --panel: #181c22; --ink: #e7e9ec; --ink-2: #a6aeb8; --ink-3: #78818c;
+    --line: #2a3038; --accent: #9cc3ff; --accent-2: #7fb0ff; --accent-soft: #1b2a3e;
+    --red: #ff7b72; --red-soft: #3a1d1d; --amber: #e3b341; --amber-soft: #33290f;
+    --green: #56d364; --green-soft: #15301f; --code: #222830;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101317; --panel: #181c22; --ink: #e7e9ec; --ink-2: #a6aeb8; --ink-3: #78818c;
+  --line: #2a3038; --accent: #9cc3ff; --accent-2: #7fb0ff; --accent-soft: #1b2a3e;
+  --red: #ff7b72; --red-soft: #3a1d1d; --amber: #e3b341; --amber-soft: #33290f;
+  --green: #56d364; --green-soft: #15301f; --code: #222830;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.8 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  -webkit-text-size-adjust: 100%; }
+a { color: var(--accent-2); }
+.wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; gap: 32px; padding: 24px; }
+.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 12px; font-size: 14px; line-height: 1.6; }
+.toc b { display: block; padding: 0 8px 8px; color: var(--ink-2); font-size: 13px; }
+.toc ol { margin: 0; padding: 0; list-style: none; counter-reset: t; }
+.toc li { counter-increment: t; }
+.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.toc a::before { content: counter(t) ". "; color: var(--ink-3); }
+.toc a:hover { background: var(--accent-soft); }
+main { min-width: 0; }
+header.hero { background: var(--accent); color: #fff; border-radius: 14px; padding: 28px 28px 24px; margin-bottom: 24px; }
+:root[data-theme="dark"] header.hero { color: #0e1520; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header.hero { color: #0e1520; } }
+header.hero h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.3; }
+header.hero p { margin: 0; opacity: .85; }
+header.hero .acts { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+header.hero .acts a, header.hero .acts button { background: rgba(255,255,255,.16); color: inherit; border: 1px solid rgba(255,255,255,.35);
+  border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 28px 20px; margin-bottom: 20px; }
+h2 { font-size: 22px; margin: 18px 0 8px; padding-bottom: 8px; border-bottom: 2px solid var(--accent-soft); }
+h3 { font-size: 18px; margin: 22px 0 6px; color: var(--accent); }
+h4 { font-size: 16px; margin: 16px 0 4px; }
+p, li { max-width: 72ch; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 3px 0; }
+kbd { font: 13px/1 ui-monospace, Menlo, monospace; background: var(--code); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; }
+code { font: 14px ui-monospace, Menlo, monospace; background: var(--code); border-radius: 4px; padding: 1px 5px; }
+.ui { display: inline-block; font-size: 14px; line-height: 1.4; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); white-space: nowrap; }
+.path { color: var(--ink-2); font-size: 14px; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 15px; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); white-space: nowrap; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+.tbl { overflow-x: auto; }
+.note, .warn, .tip { border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 15px; }
+.note { background: var(--accent-soft); }
+.tip { background: var(--green-soft); }
+.warn { background: var(--amber-soft); }
+.note b:first-child, .warn b:first-child, .tip b:first-child { margin-right: 4px; }
+pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font: 14px/1.7 ui-monospace, Menlo, "PingFang TC", monospace; }
+.steps { counter-reset: s; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 36px; margin: 8px 0; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); color: var(--panel); font-size: 13px; font-weight: 700; text-align: center; line-height: 24px; }
+.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+.map a { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-decoration: none; color: var(--ink); background: var(--bg); }
+.map a b { display: block; color: var(--accent); }
+.map a span { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; display: block; }
+.calc { font-variant-numeric: tabular-nums; }
+footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px 0 40px; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .toc { position: static; max-height: none; }
+  .toc ol { columns: 2; column-gap: 8px; }
+  section { padding: 4px 16px 16px; }
+  header.hero { padding: 20px 18px; }
+  header.hero h1 { font-size: 23px; }
+}
+@media (max-width: 480px) { .toc ol { columns: 1; } }
+@media print {
+  :root { --bg: #fff; --panel: #fff; --ink: #000; --ink-2: #333; --line: #bbb; --accent: #1d3557; --accent-soft: #eef2f8; color-scheme: light; }
+  body { font-size: 11pt; line-height: 1.65; }
+  .wrap { display: block; padding: 0; max-width: none; }
+  .toc { position: static; max-height: none; border: none; padding: 0; page-break-after: always; }
+  .toc ol { columns: 2; }
+  header.hero { background: none; color: #000 !important; border: 2px solid #1d3557; }
+  header.hero .acts { display: none; }
+  section { border: none; padding: 0; margin-bottom: 8mm; }
+  h2 { break-after: avoid; }
+  h3, h4 { break-after: avoid; }
+  table, .note, .warn, .tip, pre { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+@page { size: A4; margin: 16mm 15mm; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目錄">
+  <b>目錄</b>
+  <ol>
+    <li><a href="#intro">簡介與功能地圖</a></li>
+    <li><a href="#install">安裝（iPad／Mac）</a></li>
+    <li><a href="#ui">畫面導覽與搜尋</a></li>
+    <li><a href="#settings">初次設定</a></li>
+    <li><a href="#dash">總覽</a></li>
+    <li><a href="#cases">案件管理</a></li>
+    <li><a href="#events">期日・期限・待辦</a></li>
+    <li><a href="#cal">行事曆</a></li>
+    <li><a href="#calc">期限計算</a></li>
+    <li><a href="#briefs">書狀撰寫</a></li>
+    <li><a href="#letters">存證信函</a></li>
+    <li><a href="#retainers">法律顧問與時數</a></li>
+    <li><a href="#time">工時與計時器</a></li>
+    <li><a href="#cert">顧問證書產生器</a></li>
+    <li><a href="#card">公會證書卡紙套印</a></li>
+    <li><a href="#ics">個人行事曆雙向同步</a></li>
+    <li><a href="#backup">備份與跨裝置</a></li>
+    <li><a href="#keys">快速鍵</a></li>
+    <li><a href="#faq">常見問題</a></li>
+    <li><a href="#legal">注意事項</a></li>
+  </ol>
+</nav>
+<main>
+<header class="hero">
+  <h1>律師案件簿　使用說明書</h1>
+  <p>書狀、期日、案件、法律顧問、工時、存證信函與證書套印：一套給 iPad 與 Mac 用的律師工作 App</p>
+  <div class="acts"><a href="./" id="backApp">← 回到 App</a><button type="button" onclick="print()">列印說明書</button></div>
+</header>
+
+<!-- 1 -->
+<section id="intro">
+<h2>1. 簡介與功能地圖</h2>
+<p>「律師案件簿」是一個不需要伺服器、不需要帳號的網頁型 App（PWA）。在 iPad 加入主畫面、在 Mac 加入 Dock 之後，就和一般 App 一樣從圖示開啟，第一次開啟後<strong>沒有網路也能使用</strong>。所有資料只存在你自己的裝置上，不會上傳到任何地方。</p>
+<div class="map">
+  <a href="#cases"><b>案件</b><span>當事人、法院、案號、股別、標的，所有資料的中心</span></a>
+  <a href="#events"><b>期日・待辦</b><span>庭期、期限、會議、待辦，逾期紅字提醒</span></a>
+  <a href="#calc"><b>期限計算</b><span>上訴、抗告、再審等法定期間，依民法第120、122條計算</span></a>
+  <a href="#briefs"><b>書狀</b><span>14 種範本，自動帶入案件資料、自動編號、證物清單</span></a>
+  <a href="#letters"><b>存證信函</b><span>郵局 10 行 × 20 格格式自動排版，7 種範本</span></a>
+  <a href="#retainers"><b>法律顧問</b><span>合約期間、約定時數、使用量、超時費用與報表</span></a>
+  <a href="#time"><b>工時</b><span>計時器、進位、計費、依客戶或案件統計</span></a>
+  <a href="#cert"><b>顧問證書</b><span>事務所自行出具的 A4 證書或聘書</span></a>
+  <a href="#card"><b>公會證書套印</b><span>在臺北律師公會卡紙上只印客戶與期間</span></a>
+  <a href="#ics"><b>行事曆同步</b><span>與 Apple、Google、Outlook 行事曆雙向匯出入</span></a>
+</div>
+<p>建議的使用順序：先完成<a href="#settings">初次設定</a>，再建立<a href="#cases">案件</a>，接著在案件中新增期日、撰寫書狀、記錄工時；有法律顧問客戶時另外建立<a href="#retainers">顧問合約</a>。</p>
+<div class="tip"><b>先試用：</b>在「總覽」按 <span class="ui">載入範例資料</span>，會建立幾個示範案件、期日、書狀、顧問與工時，方便熟悉操作。試完可到「設定」按 <span class="ui">清除全部資料</span> 再開始正式使用。</div>
+</section>
+
+<!-- 2 -->
+<section id="install">
+<h2>2. 安裝（iPad／Mac）</h2>
+<h3>2.1 取得網址</h3>
+<p>App 放在本專案的 <code>casebook/</code> 資料夾。若專案已用 GitHub Pages 發佈，網址為 <code>https://&lt;帳號&gt;.github.io/law/casebook/</code>；也可以放在任何靜態網站主機。所有人用的是同一份程式，但資料各自存在自己的裝置中，彼此看不到。</p>
+<h3>2.2 iPad（Safari）</h3>
+<ol class="steps">
+  <li>用 <strong>Safari</strong> 開啟上述網址（其他瀏覽器無法加入主畫面成為獨立 App）。</li>
+  <li>點網址列旁的「分享」圖示 → <strong>加入主畫面</strong> → 新增。</li>
+  <li>之後從主畫面的「案件簿」圖示開啟，即為全螢幕的獨立 App；圖示上的紅色數字是「今日＋逾期」期日數。</li>
+</ol>
+<h3>2.3 Mac</h3>
+<ul>
+  <li><strong>Safari（macOS Sonoma 以上）</strong>：開啟網址 → 選單「檔案」→ <strong>加入 Dock</strong>。</li>
+  <li><strong>Chrome／Edge</strong>：網址列右側出現「安裝」圖示，點下即安裝為 App，可從啟動台或 Dock 開啟。</li>
+</ul>
+<h3>2.4 離線使用與更新</h3>
+<ul>
+  <li>第一次開啟時 App 會把程式存入裝置，之後在法院、捷運等沒有網路的地方都可以使用。</li>
+  <li>程式有新版本時，連網開啟 App 會在背景下載；<strong>關閉後再開一次</strong>即為新版。資料不受更新影響。</li>
+</ul>
+<div class="warn"><b>重要：</b>iPad 與 Mac 的資料<strong>各自獨立</strong>，不會自動同步。兩台裝置之間搬移資料請用 <a href="#backup">備份與匯入（合併）</a>。另外，在 iPad「設定 → Safari → 清除瀏覽紀錄和網站資料」會一併刪除 App 資料，請先備份。</div>
+</section>
+
+<!-- 3 -->
+<section id="ui">
+<h2>3. 畫面導覽與搜尋</h2>
+<h3>3.1 版面</h3>
+<ul>
+  <li><strong>寬螢幕（Mac、橫放 iPad）</strong>：左側為選單：總覽、行事曆、案件、書狀、存證信函、法律顧問、工時、期限計算、設定，以及<strong>使用說明</strong>。選單下方是計時器（計時中才會顯示）。</li>
+  <li><strong>窄螢幕（直放 iPad、分割畫面）</strong>：選單移到下方標籤列：總覽、行事曆、案件、書狀、顧問、<strong>更多</strong>。「更多」裡面是存證信函、工時、期限計算、設定、使用說明。</li>
+  <li>上方標題列右側有搜尋框與該頁的主要按鈕（例如 <span class="ui">＋ 新增</span>）。</li>
+</ul>
+<h3>3.2 全域搜尋</h3>
+<p>按 <kbd>⌘</kbd><kbd>K</kbd>（Windows 為 <kbd>Ctrl</kbd><kbd>K</kbd>）或點搜尋框，輸入關鍵字後按 Enter。可同時搜尋：</p>
+<ul>
+  <li>案件：案由、委任人、對造、法院、案號、承審法官</li>
+  <li>書狀：標題與<strong>內文全文</strong></li>
+  <li>期日、存證信函、顧問客戶、工時說明、案件進度紀錄</li>
+</ul>
+<h3>3.3 資料儲存方式</h3>
+<p>App 沒有「儲存」按鈕，<strong>所有輸入都會自動儲存</strong>。表單（對話框）按 <span class="ui">儲存</span> 才寫入；書狀、存證信函、證書等編輯頁則是邊打邊存（約 0.5 秒後），離開頁面前也會自動存檔。</p>
+</section>
+
+<!-- 4 -->
+<section id="settings">
+<h2>4. 初次設定</h2>
+<p class="path">位置：左側選單「設定」（窄螢幕：更多 → 設定・備份）。填寫後按 <span class="ui">儲存</span>。</p>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>用途</th></tr>
+<tr><td>事務所名稱</td><td>顧問證書出具人、時數報表抬頭、存證信函寄件人預設值。</td></tr>
+<tr><td>律師姓名（預設承辦人）</td><td>書狀代理人、證書、案件「承辦律師」、工時「承辦人」的預設值。只填姓名即可（例如「王大明」），App 會自動加上「律師」，不會出現「王大明律師律師」。</td></tr>
+<tr><td>事務所地址、電話</td><td>律師函寄件地址與書狀代理人資料。</td></tr>
+<tr><td>顧問證書字號字軌</td><td>顧問證書字號的前綴，例如「律顧」，產生「律顧字第115001號」。</td></tr>
+<tr><td>預設時薪（元）</td><td>計時案件與未分類工時計算應收金額時使用（新臺幣／小時）；個別案件可另設計時費率。</td></tr>
+<tr><td>計時器進位單位</td><td>1、6、15 或 30 分鐘。計時器停止時，依此單位<strong>無條件進位</strong>（例：設定 6 分鐘，計時 13 分鐘記為 18 分鐘＝0.3 小時）。</td></tr>
+<tr><td>期日預設提前提醒（日）</td><td>新增期日時「提前提醒」的預設天數；匯出到個人行事曆時成為鬧鈴提醒。</td></tr>
+<tr><td>預設證物編號</td><td>書狀插入證號時的預設字頭（原證、被證、上證、告證、附件）。新書狀會依委任人地位自動判斷：被告、相對人用「被證」，上訴人用「上證」，告訴人用「告證」，其餘用此預設值。</td></tr>
+<tr><td>外觀</td><td>跟隨系統、淺色、深色。</td></tr>
+</table></div>
+<h3>4.1 國定假日表</h3>
+<p>期限計算依此表判斷「末日是否為休息日」。已預載 2026 年行政院人事行政總處公告的假日與 2027 年元旦。</p>
+<ul>
+  <li><strong>國定假日</strong>欄：每行一筆，格式 <code>2026-10-10 國慶日</code>（日期後面的說明可省略）。</li>
+  <li><strong>補行上班日</strong>欄：週六需上班的日期，該日視為工作日。</li>
+  <li><strong>颱風停止上班</strong>：若法院所在地宣布停班，請自行把該日加入國定假日表，期限計算即會順延。</li>
+  <li>修改後按 <span class="ui">儲存假日</span>；按 <span class="ui">還原預設</span> 回到內建清單。</li>
+</ul>
+<div class="warn"><b>每年年底：</b>人事行政總處公布次年「政府行政機關辦公日曆表」後，請把次年假日加入此表，否則跨年度的期限只會排除週六日。</div>
+</section>
+
+<!-- 5 -->
+<section id="dash">
+<h2>5. 總覽</h2>
+<p>開啟 App 的首頁，整理今天要注意的事：</p>
+<ul>
+  <li><strong>逾期未完成</strong>（紅色）：日期已過但尚未勾選完成的期日與期限。</li>
+  <li><strong>今日</strong>與<strong>未來 14 日</strong>：依日期排列，點一下可勾選完成或開啟案件。</li>
+  <li><strong>統計</strong>：進行中案件數、本月工時與應收金額。</li>
+  <li><strong>法律顧問時數提醒</strong>：本期時數用量達 80% 以上、已超時，或合約在 30 日內到期的顧問客戶。</li>
+  <li><strong>草稿書狀</strong>：尚未定稿的書狀，方便接續撰寫。</li>
+  <li><strong>未排日期的待辦</strong>：沒有填日期的待辦事項。</li>
+</ul>
+<p>上方快速按鈕：<span class="ui">＋ 期日</span> <span class="ui">＋ 工時</span> <span class="ui">＋ 案件</span>，第一次使用時另有 <span class="ui">載入範例資料</span>。</p>
+</section>
+
+<!-- 6 -->
+<section id="cases">
+<h2>6. 案件管理</h2>
+<h3>6.1 新增案件</h3>
+<p class="path">位置：案件 → ＋ 新增（或總覽 → ＋ 案件）</p>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>說明</th></tr>
+<tr><td>案由／案件名稱</td><td>例如「給付貨款」、「傷害」。書狀會帶入案由。</td></tr>
+<tr><td>案件類別</td><td>民事、刑事、行政、家事、勞動、非訟、強制執行、智財、其他。</td></tr>
+<tr><td>審級／程序</td><td>偵查、調解、第一審、第二審、第三審、抗告、再審、執行、非訟、訴願、其他。</td></tr>
+<tr><td>委任人、委任人地位</td><td>委任人姓名與在本案的地位（原告、被告、上訴人、告訴人、聲請人…）。書狀當事人欄自動帶入，並自動推得對造地位（原告↔被告、上訴人↔被上訴人等）。</td></tr>
+<tr><td>對造、對造律師</td><td>書狀會把對造放在相對的地位欄。</td></tr>
+<tr><td>法院／機關</td><td>可從清單選擇各地方法院、高等法院、行政法院、地檢署，也可自行輸入。</td></tr>
+<tr><td>庭別／股別</td><td>例如「民事庭 智股」。</td></tr>
+<tr><td>案號</td><td>分為<strong>年度／字別／號</strong>三格，例如 115／訴／1234，顯示為「115年度訴字第1234號」。</td></tr>
+<tr><td>承審法官／檢察官、承辦律師</td><td>承辦律師預設為設定中的律師姓名。</td></tr>
+<tr><td>訴訟標的金額</td><td>帶入書狀「訴訟標的金額或價額」。</td></tr>
+<tr><td>受任日</td><td>預設今天。</td></tr>
+<tr><td>收費方式</td><td>按件、計時、顧問案件、法律扶助、其他。按件可填「委任報酬」；計時可填「計時費率」（未填用預設時薪），工時頁會計算應收；顧問案件可選「所屬顧問客戶」。</td></tr>
+<tr><td>狀態</td><td>進行中、暫停、結案。案件清單上方可切換進行中／暫停／結案／全部。</td></tr>
+<tr><td>備註</td><td>其他資訊。</td></tr>
+</table></div>
+<h3>6.2 案件頁</h3>
+<p>點清單中的案件開啟案件頁，所有與該案有關的資料集中在這裡：</p>
+<div class="tbl"><table>
+<tr><th>區塊</th><th>可以做的事</th></tr>
+<tr><td>基本資料</td><td><span class="ui">編輯</span> 修改上述欄位；<span class="ui">匯出行事曆</span> 只匯出本案期日。</td></tr>
+<tr><td>期日・期限・待辦</td><td><span class="ui">＋ 新增</span> 期日；<span class="ui">計算期限</span> 開啟期限計算並預先帶入本案；勾選圓圈即完成。</td></tr>
+<tr><td>書狀</td><td><span class="ui">＋ 撰寫書狀</span>，選擇範本後自動帶入本案資料。</td></tr>
+<tr><td>存證信函</td><td><span class="ui">＋ 存證信函</span>，寄件人、收件人預設帶入委任人與對造。</td></tr>
+<tr><td>工時</td><td><span class="ui">⏱ 計時</span> 對本案開始計時；<span class="ui">＋ 記錄</span> 補登工時；顯示本案總時數與應收金額。</td></tr>
+<tr><td>進度紀錄</td><td>以時間序記錄「與當事人通話」、「收到判決」等事項，可搜尋。</td></tr>
+</table></div>
+</section>
+
+<!-- 7 -->
+<section id="events">
+<h2>7. 期日・期限・待辦</h2>
+<p class="path">位置：總覽 → ＋ 期日、行事曆 → ＋ 新增，或案件頁 → 期日・期限・待辦 → ＋ 新增</p>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>說明</th></tr>
+<tr><td>類別</td><td><strong>庭期</strong>（開庭、調解、言詞辯論）、<strong>期限</strong>（法定或裁定期間的末日）、<strong>會議</strong>、<strong>待辦</strong>、<strong>其他</strong>，各以不同顏色顯示。</td></tr>
+<tr><td>案件</td><td>對應的案件，可不選（純個人事項）。</td></tr>
+<tr><td>標題</td><td>例如「言詞辯論」、「上訴期限」。</td></tr>
+<tr><td>日期、時間、結束時間</td><td>不填時間即為整日事件；待辦可不填日期。</td></tr>
+<tr><td>地點／法庭</td><td>例如「第12法庭」。</td></tr>
+<tr><td>提前提醒（日）</td><td>在總覽提前顯示，並在匯出到個人行事曆時成為鬧鈴。</td></tr>
+<tr><td>依據／備註</td><td>例如「115/12/05 收受判決，民事訴訟法第440條」；從期限計算加入時自動填寫。</td></tr>
+<tr><td>筆記、已完成</td><td>應攜帶的資料、聯絡人等；勾選已完成。</td></tr>
+</table></div>
+<ul>
+  <li>勾選左側圓圈為「完成」；未完成而日期已過者顯示紅色「逾期」。</li>
+  <li>App 圖示徽章（iPad 主畫面、Mac Dock）顯示「今日＋逾期」件數（需系統支援）。</li>
+</ul>
+</section>
+
+<!-- 8 -->
+<section id="cal">
+<h2>8. 行事曆</h2>
+<ul>
+  <li>月曆以<strong>民國年</strong>顯示，週六日與國定假日標紅，補行上班日不標紅。</li>
+  <li>每格顯示當天的庭期、期限、會議、待辦，以及顧問合約到期日（虛擬事件，來自顧問資料）。</li>
+  <li>點日期可看當日清單並新增；點事件可編輯。</li>
+  <li>上方按鈕：<span class="ui">從行事曆匯入</span>、<span class="ui">匯出到行事曆</span>、<span class="ui">＋ 新增</span>，詳見<a href="#ics">第 16 章</a>。</li>
+</ul>
+</section>
+
+<!-- 9 -->
+<section id="calc">
+<h2>9. 期限計算</h2>
+<p class="path">位置：左側選單「期限計算」，或案件頁 → 計算期限</p>
+<h3>9.1 操作步驟</h3>
+<ol class="steps">
+  <li>選擇<strong>期間種類</strong>（如「民事上訴」），期間天數與法條自動帶出；選「自訂期間」可自行輸入天數。</li>
+  <li>輸入<strong>送達日／起算基準日</strong>（收到判決、裁定的日期）。</li>
+  <li>如為<strong>寄存送達</strong>，勾選後自動加計 10 日（民事訴訟法第 138 條第 2 項，自寄存之日起經 10 日發生效力）。</li>
+  <li>當事人不在法院所在地居住時，輸入<strong>在途期間</strong>天數（依「法院訴訟當事人在途期間標準」）。</li>
+  <li>右側「計算結果」逐步列出計算過程與<strong>期間屆滿日</strong>。選擇「加入案件」後按 <span class="ui">加入期日（期限）</span>，即建立一筆附有計算依據的「期限」事件。</li>
+</ol>
+<h3>9.2 內建規則</h3>
+<div class="tbl"><table>
+<tr><th>規則</th><th>期間</th></tr>
+<tr><td>民事上訴</td><td>20 日（民事訴訟法第440條）</td></tr>
+<tr><td>第三審上訴理由補提</td><td>20 日（民事訴訟法第471條第1項）</td></tr>
+<tr><td>民事抗告</td><td>10 日（民事訴訟法第487條）</td></tr>
+<tr><td>民事再審</td><td>30 日（民事訴訟法第500條）</td></tr>
+<tr><td>支付命令異議</td><td>20 日（民事訴訟法第516條）</td></tr>
+<tr><td>家事裁定抗告</td><td>10 日（家事事件法第92條、非訟事件法第42條）</td></tr>
+<tr><td>刑事上訴</td><td>20 日（刑事訴訟法第349條）</td></tr>
+<tr><td>刑事抗告</td><td>10 日（刑事訴訟法第406條）</td></tr>
+<tr><td>聲請再議</td><td>10 日（刑事訴訟法第256條）</td></tr>
+<tr><td>聲請准許提起自訴</td><td>10 日（刑事訴訟法第258條之1）</td></tr>
+<tr><td>刑事上訴理由補提</td><td>20 日（刑事訴訟法第361條第3項、第382條）</td></tr>
+<tr><td>行政訴訟上訴</td><td>20 日（行政訴訟法第241條）</td></tr>
+<tr><td>行政訴訟抗告</td><td>10 日（行政訴訟法第268條）</td></tr>
+<tr><td>提起訴願</td><td>30 日（訴願法第14條）</td></tr>
+<tr><td>撤銷訴訟起訴</td><td>60 日（行政訴訟法第106條；法定為二個月，請另核對月數計算）</td></tr>
+<tr><td>自訂期間</td><td>自行輸入</td></tr>
+</table></div>
+<p>法規修正時請以「自訂期間」計算。</p>
+<h3>9.3 計算方式</h3>
+<ul>
+  <li><strong>始日不算入</strong>（民法第 120 條第 2 項）：從送達（生效）的次日起算。</li>
+  <li><strong>末日遇休息日順延</strong>（民法第 122 條）：末日為週六、週日或國定假日時，順延至次一工作日。補行上班日視為工作日。</li>
+  <li>寄存送達：先加 10 日得出生效日，再從生效日次日起算期間。</li>
+  <li>在途期間：加在法定期間之後一起計算。</li>
+</ul>
+<h4>範例</h4>
+<pre class="calc">民事上訴 20 日，115/12/05 收受判決
+送達日　　115/12/05，始日不算入
+起算日　　115/12/06
+末日（未調整）115/12/25 → 行憲紀念日，順延
+　　　　　115/12/26 → 星期六，順延
+　　　　　115/12/27 → 星期日，順延
+期間屆滿日 115/12/28（週一）
+
+若為寄存送達（12/05 寄存）：12/15 發生送達效力，
+自 12/16 起算 20 日 → 116/01/04</pre>
+<div class="warn"><b>提醒：</b>計算結果僅供參考，請務必自行核對送達證書與實際假日。</div>
+</section>
+
+<!-- 10 -->
+<section id="briefs">
+<h2>10. 書狀撰寫</h2>
+<h3>10.1 建立書狀</h3>
+<p class="path">位置：書狀 → ＋ 新增，或案件頁 → ＋ 撰寫書狀</p>
+<p>選擇範本與案件後，App 會帶入：法院、案號、股別、案由、訴訟標的金額、當事人（含地位、住址欄位）、代理人（你的姓名、事務所地址、電話）、具狀日期。</p>
+<div class="tbl"><table>
+<tr><th>類別</th><th>範本</th></tr>
+<tr><td>民事</td><td>民事起訴狀、答辯狀、準備書狀、上訴狀、抗告狀、聲請狀、聲請調查證據狀、陳報狀</td></tr>
+<tr><td>刑事</td><td>刑事告訴狀、辯護意旨狀、上訴理由狀</td></tr>
+<tr><td>行政</td><td>行政訴訟起訴狀、訴願書</td></tr>
+<tr><td>其他</td><td>空白書狀</td></tr>
+</table></div>
+<h3>10.2 編輯畫面</h3>
+<p>寬螢幕時左側為編輯、右側為即時 A4 預覽；窄螢幕時以分頁切換 <span class="ui">書狀資料</span>、<span class="ui">內文</span>、<span class="ui">預覽</span>。</p>
+<ul>
+  <li><strong>書狀資料</strong>：狀別、法院、案號、股別、當事人（可新增多位，每位填地位、姓名、住址等）、具狀人、證物名稱、日期、狀態。</li>
+  <li><kbd>⌘</kbd><kbd>S</kbd> 立即儲存、<kbd>⌘</kbd><kbd>P</kbd> 列印（平常已自動儲存）。</li>
+  <li><strong>內文</strong>：純文字輸入，App 依下列規則排版。</li>
+</ul>
+<h3>10.3 內文排版規則</h3>
+<div class="tbl"><table>
+<tr><th>輸入</th><th>效果</th></tr>
+<tr><td><code># 訴之聲明</code></td><td>行首「# 」為置中標題（例如「訴之聲明」「事實及理由」）。</td></tr>
+<tr><td><code>一、</code></td><td>第一層，懸掛縮排。</td></tr>
+<tr><td><code>（一）</code></td><td>第二層，多縮一格。</td></tr>
+<tr><td><code>1.</code></td><td>第三層。</td></tr>
+<tr><td><code>(1)</code></td><td>第四層。</td></tr>
+<tr><td>按 <kbd>Enter</kbd></td><td>在編號行尾按 Enter，自動產生同層下一號（一、→二、；（三）→（四））。空的編號行再按 Enter 會清除編號。</td></tr>
+</table></div>
+<pre># 訴之聲明
+一、被告應給付原告新臺幣（下同）50萬元，及自起訴狀繕本送達翌日起至清償日止，按週年利率5%計算之利息。
+二、訴訟費用由被告負擔。
+# 事實及理由
+一、兩造於114年3月1日簽訂買賣契約（原證1）。
+（一）……</pre>
+<h3>10.4 工具列</h3>
+<div class="tbl"><table>
+<tr><th>按鈕</th><th>作用</th></tr>
+<tr><td>標題</td><td>在本行開頭加「# 」。</td></tr>
+<tr><td>一、（一）1. (1)</td><td>插入該層的下一個編號（依上方內容自動算號）。</td></tr>
+<tr><td>［證號字頭］插入證號</td><td>先在下拉選單選字頭（原證、被證、上證、告證、聲證、抗證、附件，新書狀依委任人地位預選），再按「插入證號」插入下一號，自動遞增（原證1、原證2…）。</td></tr>
+<tr><td>日期</td><td>插入今天的民國日期，例如「115年12月3日」。</td></tr>
+<tr><td>新臺幣</td><td>插入「新臺幣」。</td></tr>
+<tr><td>鈞院</td><td>插入「鈞院」。</td></tr>
+</table></div>
+<h3>10.5 證物清單</h3>
+<p>內文中出現的「原證1」「被證2」等會自動列入「證物名稱及件數」清單；在書狀資料中為每個證號填寫名稱（例如「買賣契約影本」）即可。刪除內文中的證號，清單也會同步移除。</p>
+<h3>10.6 輸出與狀態</h3>
+<ul>
+  <li><span class="ui">預覽</span>：顯示 A4 排版結果。</li>
+  <li><span class="ui">列印／PDF</span>：A4、標楷體；在列印對話框選「儲存為 PDF」即可存檔或電子遞狀。</li>
+  <li><span class="ui">下載 Word</span>：下載 .doc 檔，可用 Word 或 Pages 開啟再修改。</li>
+  <li>狀態：<strong>草稿</strong>、<strong>定稿</strong>、<strong>已遞狀</strong>（可填遞狀日）。草稿會出現在總覽。</li>
+  <li><span class="ui">刪除</span>：刪除前會再次確認。</li>
+</ul>
+<div class="tip"><b>技巧：</b>iPad 列印時，在列印預覽用兩指張開可轉成 PDF，再用「分享」存到檔案 App 或司法院線上起訴系統。</div>
+</section>
+
+<!-- 11 -->
+<section id="letters">
+<h2>11. 存證信函</h2>
+<p class="path">位置：存證信函 → ＋ 新增，或案件頁 → ＋ 存證信函</p>
+<h3>11.1 範本</h3>
+<ol>
+  <li>催告清償借款</li>
+  <li>催告給付租金並終止租約（民法第 440 條）</li>
+  <li>催告履行並解除契約（民法第 254 條）</li>
+  <li>撤銷意思表示（民法第 92 條）</li>
+  <li>勞工催告給付工資</li>
+  <li>勞工終止勞動契約</li>
+  <li>律師函</li>
+</ol>
+<h3>11.2 欄位</h3>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>說明</th></tr>
+<tr><td>名稱（內部用）</td><td>只用於清單辨識，不印出。</td></tr>
+<tr><td>案件</td><td>對應案件，選定後寄件人、收件人自動帶入委任人與對造。</td></tr>
+<tr><td>寄件人、收件人、副本收件人</td><td>姓名與詳細地址，均可新增多人。律師代發時可列為寄件人之一或於內文說明。</td></tr>
+<tr><td>狀態</td><td>草稿、已寄出、已回覆。</td></tr>
+<tr><td>交寄日、郵局、存證號碼</td><td>寄出後填寫，方便日後查詢與舉證。</td></tr>
+<tr><td>附件張數</td><td>印於格式中的附件欄。</td></tr>
+<tr><td>催告期間（函到 N 日內）</td><td>例如 7，配合交寄日可加入回覆期限。</td></tr>
+<tr><td>內文</td><td>直接打字，App 自動排入格子。</td></tr>
+</table></div>
+<h3>11.3 自動排版規則</h3>
+<ul>
+  <li>依郵局「存證信函用紙」：每頁 <strong>10 行 × 20 格</strong>，每格一字。</li>
+  <li>英文字母、數字、標點自動轉成<strong>全形</strong>，一字一格。</li>
+  <li>「一、」「（一）」等條列的換行，自動縮排對齊（續行縮排），不需手動空格。</li>
+  <li>自動計算頁數並填入「本存證信函共○頁」。</li>
+  <li>編輯時顯示游標位置「第○頁第○行第○格」：郵局要求塗改處需在備註欄註明位置，用這個對照最方便。</li>
+</ul>
+<h3>11.4 寄出</h3>
+<ol class="steps">
+  <li>按 <span class="ui">列印／PDF</span>。郵局需一式三份（寄件人、收件人、郵局各一），請印三份或影印。</li>
+  <li>寄出後回到 App，填寫<strong>交寄日</strong>、郵局、存證號碼，狀態改為「已寄出」。</li>
+  <li>按 <span class="ui">加入回覆期限到行事曆</span>，App 以「交寄翌日送達」估算，加上「函到 N 日內」並依民法第 122 條順延，開啟一筆預填好的「期限」事件，確認後儲存。</li>
+</ol>
+<div class="note"><b>說明：</b>回覆期限是以「交寄翌日」推估，實際應以收件人收受日起算；收到回執後可再修改該期限事件的日期。</div>
+</section>
+
+<!-- 12 -->
+<section id="retainers">
+<h2>12. 法律顧問與時數管理</h2>
+<h3>12.1 新增顧問合約</h3>
+<p class="path">位置：法律顧問 → ＋ 新增</p>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>說明</th></tr>
+<tr><td>客戶名稱、統一編號</td><td>公司全名；證書與報表使用。</td></tr>
+<tr><td>聯絡窗口、電話、Email、地址</td><td>客戶端聯絡資料。</td></tr>
+<tr><td>合約起日、合約迄日</td><td>顧問期間；迄日前 30 日起標示「○日後到期」並出現在總覽，行事曆也會顯示「顧問到期」。</td></tr>
+<tr><td>顧問費、顧問費計收</td><td>金額與每月／每季／每半年／每年計收。</td></tr>
+<tr><td>約定服務時數（小時）</td><td>每個週期可使用的時數，例如每月 5 小時。不限時數者留空。</td></tr>
+<tr><td>時數計算週期</td><td>每月、每季、每半年、每年、<strong>合約期間</strong>（整個合約共用一個額度）。週期從合約起日起算，例如 3/15 起約、每月計，則每期為 3/15–4/14。</td></tr>
+<tr><td>超時費率</td><td>超出約定時數後每小時收費。</td></tr>
+<tr><td>已續約／不需到期提醒</td><td>勾選後不再顯示到期提醒。</td></tr>
+<tr><td>服務範圍、備註</td><td>契約約定的服務項目，例如「法律諮詢、契約審閱，不含訴訟」。</td></tr>
+</table></div>
+<h3>12.2 顧問頁與時數使用</h3>
+<ul>
+  <li><strong>時數使用</strong>：本期進度條：已用／剩餘時數，達 80% 變黃、超過 100% 變紅並顯示超出時數與<strong>超時費用</strong>。</li>
+  <li><strong>各期使用紀錄</strong>：列出每一期的已用、約定、超時時數，並可切換期間查看該期每筆工時。</li>
+  <li><strong>相關案件</strong>：收費方式為「顧問案件」並選此客戶的案件。</li>
+  <li>按鈕：<span class="ui">編輯</span>、<span class="ui">公會證書套印</span>、<span class="ui">顧問證書</span>、<span class="ui">⏱ 開始計時</span>、<span class="ui">＋ 記錄工時</span>。</li>
+  <li><span class="ui">列印時數報表</span>：產生「法律顧問服務時數報表」，列出期間內每筆服務日期、內容、時數與小計，可列印或存 PDF 寄給客戶。</li>
+  <li><span class="ui">匯出 CSV</span>：可用 Excel／Numbers 開啟。</li>
+</ul>
+<div class="tip"><b>建議：</b>每次接到顧問客戶的電話或 Email 諮詢，就在顧問頁按「⏱ 開始計時」，結束時在側欄計時器按停止並填寫內容；月底時數報表就自動完成了。</div>
+</section>
+
+<!-- 13 -->
+<section id="time">
+<h2>13. 工時與計時器</h2>
+<h3>13.1 記錄工時</h3>
+<p class="path">位置：工時 → ＋ 記錄工時，或案件頁 → ＋ 記錄、顧問頁 → ＋ 記錄工時</p>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>說明</th></tr>
+<tr><td>日期</td><td>預設今天。</td></tr>
+<tr><td>時數</td><td>以小時輸入（可到 0.05）；旁邊有 0.1、0.25、0.5、1、1.5、2、3 快速按鈕。</td></tr>
+<tr><td>對象</td><td>「顧問｜客戶名稱」、「案件｜案由」，或（其他／未分類）。</td></tr>
+<tr><td>類別</td><td>諮詢、電話、會議、審閱合約、撰擬文件、書狀、出庭、研究、交通、其他。</td></tr>
+<tr><td>承辦人</td><td>預設為設定中的律師姓名；事務所多人使用同一台裝置時可改。</td></tr>
+<tr><td>工作內容</td><td>會印在顧問時數報表上，請寫得讓客戶看得懂，例如「審閱採購合約並提供修改意見」。</td></tr>
+<tr><td>客戶、費率（未分類時）</td><td>對象為未分類時可填客戶名稱與費率。</td></tr>
+<tr><td>計費／計入顧問時數</td><td>取消勾選即為不計費（例如內部研究），不計入顧問用量與應收。</td></tr>
+</table></div>
+<h3>13.2 計時器</h3>
+<ul>
+  <li>從案件頁、顧問頁或工時頁按 <span class="ui">⏱ 計時</span> 開始；計時器出現在側欄（窄螢幕在上方），切換頁面仍持續。</li>
+  <li><strong>重新整理、關閉 App 再開，計時仍繼續</strong>（以開始時間計算）。</li>
+  <li>按停止後會開啟工時表單，時數已依「計時進位單位」進位，填寫說明後儲存。</li>
+  <li>同一時間只能有一個計時器。</li>
+</ul>
+<h3>13.3 統計與匯出</h3>
+<ul>
+  <li>上方以 ‹ › 切換月份（或全部期間）、選擇承辦人篩選，<span class="ui">清除篩選</span> 回到預設。</li>
+  <li>統計：筆數、總時數、可計費時數、<strong>計時案件應收（元）</strong>；「依對象統計」以長條圖顯示各客戶／案件時數。</li>
+  <li><span class="ui">匯出 CSV</span>：匯出目前篩選結果。</li>
+</ul>
+</section>
+
+<!-- 14 -->
+<section id="cert">
+<h2>14. 顧問證書產生器（事務所自行出具）</h2>
+<p class="path">位置：法律顧問 → 點選客戶 → 顧問證書</p>
+<p>用 A4 紙列印事務所自己出具的「法律顧問證書」，或由客戶公司出具的「聘書」。（若要使用律師公會販售的卡紙，請看<a href="#card">第 15 章</a>。）</p>
+<h3>14.1 自動帶入</h3>
+<ul>
+  <li>客戶名稱、顧問律師、聘期（民國年月日）、事務所與主持律師。</li>
+  <li><strong>證書字號</strong>：依設定的字軌與年度自動編號，例如「律顧字第115001號」，同年度依序遞增，可手動修改。</li>
+</ul>
+<h3>14.2 樣式</h3>
+<ul>
+  <li><strong>種類</strong>：顧問證書（事務所出具）／聘書（公司出具）。切換後可按「依種類還原預設文字」。</li>
+  <li><strong>方向</strong>：A4 橫式或 A4 直式。</li>
+  <li><strong>配色</strong>：藏青・金、酒紅・金、墨綠・金，或<strong>黑白（省墨）</strong>。皆有花紋外框與防偽底紋。</li>
+  <li>可選擇顯示英文副標、顯示事務所地址電話。</li>
+</ul>
+<h3>14.3 自訂本文</h3>
+<p>標題、證書字號、本文、出具人、出具日期都可以修改，本文與出具人中的以下代碼會自動代入：</p>
+<div class="tbl"><table>
+<tr><th>代碼</th><th>代入內容</th></tr>
+<tr><td><code>{客戶}</code></td><td>客戶名稱</td></tr>
+<tr><td><code>{律師}</code></td><td>顧問律師姓名</td></tr>
+<tr><td><code>{起日}</code>、<code>{迄日}</code></td><td>聘期起迄（民國年月日）</td></tr>
+<tr><td><code>{事務所}</code></td><td>事務所名稱</td></tr>
+<tr><td><code>{主持律師}</code></td><td>主持律師姓名</td></tr>
+</table></div>
+<h3>14.4 印章與列印</h3>
+<ul>
+  <li>可上傳事務所印章圖檔（建議去背 PNG），會疊印在出具人位置；不上傳則留白，印出後蓋實體章。印章圖檔存在本機並納入備份。</li>
+  <li>按 <span class="ui">列印／PDF</span>，在列印對話框中：
+    <ul>
+      <li>紙張選 A4，方向與證書一致；縮放選「100%」或「實際大小」。</li>
+      <li>Mac Safari 勾選「<strong>列印背景</strong>」、Chrome 勾選「<strong>背景圖形</strong>」，花框與底紋才會印出。</li>
+    </ul>
+  </li>
+  <li>輸出固定為單頁。</li>
+</ul>
+</section>
+
+<!-- 15 -->
+<section id="card">
+<h2>15. 公會證書卡紙套印</h2>
+<p class="path">位置：法律顧問 → 點選客戶 → 公會證書套印</p>
+<p>在向臺北律師公會購買的「法律顧問證書」卡紙上，<strong>只印出要填寫的部分</strong>，卡紙上原有的文字、花框、公會章不會重印。</p>
+<h3>15.1 套印欄位</h3>
+<div class="tbl"><table>
+<tr><th>欄位</th><th>位置與說明</th></tr>
+<tr><td>受聘客戶</td><td>「茲」字之後；名稱太長時自動縮小字級以塞進欄寬。</td></tr>
+<tr><td>聘任期間（起）</td><td>「自中華民國○年○月○日起」的年、月、日三格。</td></tr>
+<tr><td>聘任期間（迄）</td><td>「至中華民國○年○月○日止」的年、月、日三格。</td></tr>
+<tr><td>律師姓名</td><td>「為○○律師之法律顧問」的空白處。</td></tr>
+<tr><td>出具日期</td><td>證書最下方「中華民國○年○月○日」。</td></tr>
+</table></div>
+<p>資料自動從顧問合約帶入，也可在「證書資料」區直接改（只影響這次列印，不改合約）。可選擇月、日是否<strong>補零</strong>（例：01 月 06 日），並記錄<strong>卡紙編號</strong>。</p>
+<h3>15.2 第一次使用：校正位置</h3>
+<p>App 已依公會卡紙預設好位置，但每台印表機進紙都有偏差，建議第一次照以下步驟校正：</p>
+<ol class="steps">
+  <li><strong>（建議）上傳掃描圖</strong>：用掃描器或手機正上方拍攝一張空白卡紙，在「紙張與整體校正」上傳，可調整透明度。掃描圖只用於畫面對位，<strong>不會列印</strong>；不用時按「移除掃描圖」。</li>
+  <li><strong>對齊欄位</strong>：直接用手指或滑鼠<strong>拖曳</strong>欄位到底圖上的空白處。選取欄位後，在「欄位位置」區可輸入 X、Y（mm）、用 ← ↑ → ↓ 按鈕每次移動 0.5 mm（Mac 可用方向鍵，按住 <kbd>Shift</kbd> 為 2 mm），並可調整字級（pt）、寬（mm）、粗體、左緣或置中對齊，或取消「列印此欄」。</li>
+  <li><strong>用白紙印校正頁</strong>：按 <span class="ui">列印校正頁</span>，印出有 10 mm 格線與紅色十字（標示每個欄位位置）的頁面。</li>
+  <li><strong>對光檢查</strong>：把校正頁和卡紙重疊對著光源，看十字是否落在卡紙的空白處。</li>
+  <li><strong>整體偏移</strong>：若所有欄位都往同一方向偏，在「紙張與整體校正」調整<strong>整體右移／下移</strong>（mm，可填負數），不必逐一移動欄位。</li>
+  <li><strong>先用白紙試印</strong>：按 <span class="ui">套印列印</span> 先印在白紙上與卡紙重疊比對，確定無誤再放入卡紙正式列印。</li>
+</ol>
+<h3>15.3 紙張與字型</h3>
+<ul>
+  <li>卡紙尺寸：A4（210×297）、B5（182×257）、A5（148×210）或自訂寬高（mm）。更換尺寸時，欄位會依比例縮放。</li>
+  <li>字型：標楷、明體、黑體。</li>
+  <li><span class="ui">還原預設版面</span>：欄位、紙張、校正值回到出廠設定。</li>
+  <li>版面設定為<strong>所有顧問客戶共用</strong>，校正一次即可，並納入備份。</li>
+</ul>
+<h3>15.4 列印注意事項</h3>
+<ul>
+  <li>列印對話框的<strong>紙張大小必須與 App 設定相同</strong>，縮放選「<strong>100%／實際大小</strong>」，不可選「符合頁面大小」，否則位置會跑掉。</li>
+  <li>卡紙較厚，建議使用印表機的<strong>手動進紙槽</strong>，並注意放置的正反面與上下方向（先用白紙做記號測試一次）。</li>
+  <li>每次套印會記入該顧問的列印紀錄（日期與卡紙編號），方便日後查對。</li>
+</ul>
+</section>
+
+<!-- 16 -->
+<section id="ics">
+<h2>16. 個人行事曆雙向同步</h2>
+<p>透過標準的 <code>.ics</code> 行事曆檔案與 Apple 行事曆、Google 日曆、Outlook 交換資料。</p>
+<h3>16.1 匯出到個人行事曆</h3>
+<p class="path">位置：行事曆 → 匯出到行事曆；設定 → 匯出期日到行事曆；案件頁 → 匯出行事曆</p>
+<ul>
+  <li><strong>範圍</strong>：今天以後、近 30 日起、全部。</li>
+  <li><strong>案件</strong>：全部案件與未分類，或指定案件。</li>
+  <li><strong>類別</strong>：庭期、期限、會議、待辦、其他、顧問到期，可複選。</li>
+  <li><strong>包含已完成</strong>：以「已取消」狀態匯出，讓行事曆中先前匯出的事件標示取消。</li>
+  <li><strong>包含從個人行事曆匯入的事件</strong>：預設不匯出，避免行程回寫成重複。</li>
+  <li><strong>提醒</strong>：每筆事件依其「提前提醒（日）」加上鬧鈴；顧問到期提前 30 日。</li>
+</ul>
+<p>下載的 .ics 檔：</p>
+<ul>
+  <li><strong>Mac</strong>：按兩下檔案 → 選擇要加入的行事曆（建議另建一個「案件」行事曆）。</li>
+  <li><strong>iPad</strong>：在下載項目中點檔案 → 加入全部。</li>
+  <li><strong>Google 日曆</strong>（電腦網頁）：設定 → 匯入與匯出 → 匯入 → 選擇檔案與日曆。</li>
+  <li><strong>Outlook</strong>：檔案 → 開啟與匯出 → 匯入／匯出，或直接開啟 .ics。</li>
+</ul>
+<div class="note"><b>不會重複：</b>每筆事件有固定識別碼。日期改了再匯出一次，Apple 行事曆與 Outlook 會<strong>更新原事件</strong>而不是新增一筆。（Google 日曆匯入對已存在事件的更新支援有限，若日期變更較多，可刪除該日曆後重新匯入。）</div>
+<h3>16.2 從個人行事曆匯入</h3>
+<p class="path">位置：行事曆 → 從行事曆匯入；設定 → 從行事曆匯入</p>
+<ol class="steps">
+  <li>先從行事曆匯出 .ics 檔：
+    <ul>
+      <li><strong>Mac 行事曆</strong>：在左側點選一個行事曆 → 選單「檔案」→ 匯出 → 匯出…</li>
+      <li><strong>Google 日曆</strong>：設定 → 匯入與匯出 → 匯出（下載 zip，解壓縮後取用 .ics），或在單一日曆的設定中取用。</li>
+      <li><strong>iPad 行事曆</strong>沒有匯出功能，請在 Mac 或 Google 日曆網頁匯出，再透過 iCloud Drive／AirDrop 傳到 iPad。</li>
+    </ul>
+  </li>
+  <li>在 App 選擇該 .ics 檔，出現<strong>匯入預覽</strong>，不會直接寫入。</li>
+  <li>預覽分為：
+    <ul>
+      <li><strong>更新</strong>：原本由本 App 匯出、在行事曆中被移動日期、改時間或地點的事件，會更新回 App 原紀錄。</li>
+      <li><strong>新增</strong>：個人行程。「新事件類別」預設自動判斷（開庭、調解等→庭期；期限→期限；其餘為會議），也可指定一種；勾選「依案號、委任人、案由自動對應案件」會自動連結案件。可逐筆修改類別、案件，或取消勾選不匯入（可一鍵「新增項目全不選」）。</li>
+      <li>已匯入過且無變更者自動略過。</li>
+    </ul>
+  </li>
+  <li>「範圍」可選「近 30 日起（含未來兩年）」或「全部（含過去）」，避免匯入多年舊行程。按 <span class="ui">匯入</span> 完成。</li>
+</ol>
+<ul>
+  <li>支援時區轉換、整日與多日事件、<strong>重複事件</strong>（每日、每週指定星期、每月、每年，含例外日期與單次改期），重複事件會展開為各次的事件。</li>
+  <li>同一檔案重複匯入不會產生重複資料。</li>
+</ul>
+</section>
+
+<!-- 17 -->
+<section id="backup">
+<h2>17. 備份與跨裝置</h2>
+<p class="path">位置：設定 → 資料</p>
+<div class="tbl"><table>
+<tr><th>按鈕</th><th>作用</th></tr>
+<tr><td>匯出備份</td><td>下載一個 JSON 檔，包含所有案件、期日、書狀、存證信函、顧問、工時、設定、印章與卡紙版面。</td></tr>
+<tr><td>匯入（合併）</td><td>讀入備份檔，<strong>逐筆比較最後修改時間，保留較新的版本</strong>；在另一台裝置刪除的資料也會同步刪除。不會整個覆蓋。</td></tr>
+<tr><td>載入範例資料</td><td>加入示範資料。</td></tr>
+<tr><td>清除全部資料</td><td>刪除本裝置所有資料（會再確認一次，無法復原）。請先匯出備份。</td></tr>
+</table></div>
+<h3>17.1 在 iPad 與 Mac 之間搬移</h3>
+<ol class="steps">
+  <li>在 Mac 按 <span class="ui">匯出備份</span>，存到 <strong>iCloud Drive</strong>。</li>
+  <li>在 iPad 開啟 App → 設定 → <span class="ui">匯入（合併）</span> → 從「檔案」App 的 iCloud Drive 選擇該備份檔。</li>
+  <li>在 iPad 新增或修改後，反向再做一次。因為是合併，兩邊各自新增的資料都會保留。</li>
+</ol>
+<div class="warn"><b>定期備份：</b>瀏覽器在儲存空間不足時可能清除網站資料。建議每週匯出一次備份到 iCloud Drive 或其他雲端硬碟，備份檔名含日期，可保留多個版本。</div>
+<div class="note"><b>機密：</b>備份檔含當事人資料且未加密，請存放在受保護的位置，勿以一般郵件傳送。</div>
+</section>
+
+<!-- 18 -->
+<section id="keys">
+<h2>18. 快速鍵（Mac 與 iPad 外接鍵盤）</h2>
+<div class="tbl"><table>
+<tr><th>按鍵</th><th>作用</th></tr>
+<tr><td><kbd>⌘</kbd><kbd>K</kbd></td><td>全域搜尋</td></tr>
+<tr><td><kbd>⌘</kbd><kbd>S</kbd></td><td>書狀、存證信函編輯頁立即儲存（平常已自動儲存）</td></tr>
+<tr><td><kbd>⌘</kbd><kbd>P</kbd></td><td>書狀編輯頁：列印書狀（其他頁面請按頁面上的列印按鈕）</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>書狀內文：自動續下一個編號</td></tr>
+<tr><td><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></td><td>公會證書套印：移動選取的欄位 0.5 mm（加 <kbd>Shift</kbd> 為 2 mm）</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>關閉對話框</td></tr>
+</table></div>
+</section>
+
+<!-- 19 -->
+<section id="faq">
+<h2>19. 常見問題</h2>
+<h4>問：資料存在哪裡？會不會被別人看到？</h4>
+<p>只存在你這台裝置瀏覽器的本機資料庫（IndexedDB），App 沒有伺服器，不會傳送任何資料。其他人開啟同一個網址看到的是他們自己的空白資料。</p>
+<h4>問：換了新 iPad／新 Mac 怎麼辦？</h4>
+<p>在舊裝置匯出備份，在新裝置安裝 App 後匯入（合併）。</p>
+<h4>問：列印出來的 PDF 有兩頁空白或被縮小？</h4>
+<p>請確認列印對話框的紙張大小與方向正確，縮放設為 100%，並關閉「頁首與頁尾」。</p>
+<h4>問：證書的花框沒有印出來？</h4>
+<p>列印對話框中勾選「列印背景」（Safari）或「背景圖形」（Chrome）。</p>
+<h4>問：公會卡紙套印位置整體偏了幾公釐？</h4>
+<p>不用逐一拖曳欄位，到「紙張與整體校正」調整整體右移／下移即可；偏左就填正數右移，偏上就填正數下移。</p>
+<h4>問：期限計算出來的日期和我算的不同？</h4>
+<p>檢查：(1) 送達日是否正確、是否為寄存送達；(2) 是否需要在途期間；(3) 假日表是否已包含該年度假日或臨時停班日。畫面上的「計算過程」會列出每一步。</p>
+<h4>問：從 Google 日曆匯入時看不到某些行程？</h4>
+<p>確認匯入的是正確的日曆檔（Google 會為每個日曆各產生一個 .ics），以及預覽中是否設定了只匯入某日期之後的事件。</p>
+<h4>問：計時器忘記停止？</h4>
+<p>停止後開啟的工時表單中直接修改時數再儲存即可。</p>
+<h4>問：書狀下載的 Word 格式跑掉？</h4>
+<p>.doc 檔以標楷體與 A4 設定輸出，若電腦沒有標楷體，Word 會以其他字型替代；正式遞狀建議使用「列印／PDF」。</p>
+</section>
+
+<!-- 20 -->
+<section id="legal">
+<h2>20. 注意事項</h2>
+<ul>
+  <li>期限計算、範本內容與法條引用<strong>僅供參考</strong>，不構成法律意見；實際期間、管轄與格式要求，仍應依最新法令、法院公告與送達文書自行確認。</li>
+  <li>國定假日請以行政院人事行政總處公告為準；颱風等臨時停班請自行加入假日表。</li>
+  <li>存證信函格式依郵局存證信函用紙設計，交寄前請確認郵局現行規定。</li>
+  <li>公會證書卡紙之版面以臺北律師公會現行卡紙為準，卡紙改版時請重新校正。</li>
+  <li>App 資料僅保存在本機，<strong>請自行定期備份</strong>；因裝置遺失、清除瀏覽器資料等造成的資料滅失無法復原。</li>
+</ul>
+</section>
+<footer>律師案件簿　使用說明書</footer>
+</main>
+</div>
+</body>
+</html>

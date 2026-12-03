@@ -2011,7 +2011,8 @@
         <b>iPad</b>：用 Safari 開啟本頁 → 分享 → 加入主畫面。之後從主畫面開啟為全螢幕 App，可離線使用。<br>
         <b>Mac</b>：Safari（macOS Sonoma 以上）→ 檔案 → 加入 Dock；或 Chrome → 網址列右側「安裝」。<br>
         <b>行事曆雙向同步</b>：「匯出到行事曆」把期日連同提醒加入 Apple 行事曆／Google 日曆；在行事曆中移動過的事件，或個人行程，可從行事曆匯出 .ics 後按「從行事曆匯入」帶回本 App（Mac 行事曆：檔案 → 匯出；Google 日曆：設定 → 匯入與匯出 → 匯出）。<br>
-        <b>快速鍵（Mac）</b>：⌘K 搜尋、⌘S 儲存書狀、⌘P 列印書狀。</div></div>
+        <b>快速鍵（Mac）</b>：⌘K 搜尋、⌘S 儲存書狀、⌘P 列印書狀。<br>
+        <a class="btn" style="margin-top:10px" href="manual.html">📖 開啟完整使用說明書</a></div></div>
     </div>`;
   }
 
@@ -2049,6 +2050,7 @@
       ${it('#/letters', '存證信函', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}
       ${it('#/calc', '期限計算', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>')}
       ${it('#/settings', '設定・備份', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>')}
+      ${it('manual.html', '使用說明', '<path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5z"/><path d="M4 20.5A1.5 1.5 0 005.5 22H20v-3M8 7h8M8 11h6"/>')}
     </div>`;
   }
   const notFound = () => { setTitle('找不到'); return '<div class="empty">找不到這筆資料，可能已被刪除。<br><br><a href="#/">回總覽</a></div>'; };
