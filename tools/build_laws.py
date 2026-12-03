@@ -134,7 +134,60 @@ def norm_text(lines):
     return re.sub(r'[\s\u3000]', '', ''.join(l['t'] for l in lines))
 
 
-def history(law):
+BOOKS = os.path.join(ROOT, 'data', 'raw', 'books')
+CN_COURT = {'統': ('大理院', '統字', '解釋'), '解': ('最高法院', '解字', '解釋'), '院': ('司法院', '院字', '解釋'), '院解': ('司法院', '院解字', '解釋')}
+
+
+def cite_title(cite):
+    """'23院1175' → 司法院院字第1175號解釋；'4上212' → 大理院4年上字第212號判例；'65台上2436' → 最高法院65年台上字第2436號判例"""
+    m = re.fullmatch(r'釋(\d+)', cite)
+    if m:
+        return '司法院釋字第%s號解釋' % m.group(1), None
+    m = re.fullmatch(r'(\d+)(統|院解|院|解)(\d+)', cite)
+    if m:
+        court, word, kind = CN_COURT[m.group(2)]
+        return '%s%s第%s號%s' % (court, word, m.group(3), kind), '民國%s年' % m.group(1)
+    m = re.fullmatch(r'(\d+)([^\d]+)(\d+)', cite)
+    if m:
+        court = '大理院' if int(m.group(1)) <= 16 else '最高法院'
+        return '%s%s年%s字第%s號判例' % (court, m.group(1), m.group(2), m.group(3)), '民國%s年' % m.group(1)
+    return cite, None
+
+
+def book(law):
+    """data/raw/books/<pcode>.json: material proofread from a printed compilation (see that file's "source").
+
+    {"source": ..., "reasons": {"1": "謹按…"}, "heads": [{"head": "第一章 法例", "text": ...}],
+     "items": [{"t": "J"|"P", "cite": "23院1175", "arts": ["1"], "text": ...}]}
+    Only public government texts are kept (立法理由, 解釋, 判例; 著作權法第9條).
+    """
+    path = os.path.join(BOOKS, law['id'] + '.json')
+    if not os.path.exists(path):
+        return None
+    bk = json.load(open(path, encoding='utf-8'))
+    cases = []
+    for i, it in enumerate(bk.get('items', [])):
+        title, date = cite_title(it['cite'])
+        cases.append({'id': 'b%s-%d' % (law['id'], i), 'type': 'J' if it['t'] == 'J' else 'S', 'title': title, 'date': date or '',
+                      'topic': '', 'summary': it['text'], 'arts': it['arts'], 'src': bk.get('short', '')})
+    law['cases'] = law.get('cases', []) + cases
+    key = lambda t: re.sub(r'\s+', '', t)
+    idx = {key(c['t']): i for i, c in enumerate(law['chapters'])}
+    heads = {}
+    for hd in bk.get('heads', []):
+        i = idx.get(key(hd['head']))
+        if i is not None:
+            heads[str(i)] = hd['text']
+        else:
+            print('    !! 找不到章節：', hd['head'])
+    if heads:
+        law['headReasons'] = heads
+    print('    書面資料：立法理由 %d 條、章節理由 %d、解釋 %d、判例 %d' % (
+        len(bk.get('reasons', {})), len(heads), sum(1 for c in cases if c['type'] == 'J'), sum(1 for c in cases if c['type'] == 'S')))
+    return bk
+
+
+def history(law, bk=None):
     """data/raw/ly/<pcode>.json (tools/parse_ly.py) → every version of every article with its reason.
 
     The latest version is shown with the official current text (全國法規資料庫); when the 立法院 transcription
@@ -156,6 +209,9 @@ def history(law):
             x = {'d': v['d'], 'k': v['k'], 'lines': lines}
             if v.get('r'):
                 x['r'] = v['r']
+            elif bk and v['k'] == '制定' and not out and bk.get('reasons', {}).get(no):
+                x['r'] = bk['reasons'][no]  # the 1929-30 立法理由, missing from 立法院's database
+                x['rs'] = bk.get('short', '')
             out.append(x)
         if no in cur and out and norm_text(out[-1]['lines']) != norm_text(cur[no]['lines']):
             out[-1]['ly'] = out[-1]['lines']  # 立法院資料庫錄載文字
@@ -178,13 +234,14 @@ def main(api_path):
             law = from_api(by[name], short, cat)
             if law['id'] == 'N0030001':
                 law = lsa(law)
+            bk = book(law)
             aliases[name] = name
             pid = law['id']
             js = '/* 由 tools/build_laws.py 產生，請勿手動修改。資料來源：全國法規資料庫 */\n' \
                  '(self.LAWS = self.LAWS || {})[%s] = %s;\n' % (json.dumps(pid), json.dumps(law, ensure_ascii=False, separators=(',', ':')))
             open(os.path.join(OUT, pid + '.js'), 'w', encoding='utf-8').write(js)
             entries.append({'id': pid, 'name': law['name'], 'short': law['short'], 'n': len(law['articles']), 'modified': law['modified'], 'size': len(js.encode())})
-            hist = history(law)
+            hist = history(law, bk)
             if hist:
                 hj = '/* 由 tools/build_laws.py 產生，請勿手動修改。資料來源：立法院法律系統 */\n' \
                      '(self.LAW_HIST = self.LAW_HIST || {})[%s] = %s;\n' % (json.dumps(pid), json.dumps(hist, ensure_ascii=False, separators=(',', ':')))

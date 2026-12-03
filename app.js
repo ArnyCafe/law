@@ -609,7 +609,7 @@
       list.append(h(`<div class="ver${isCur ? ' cur' : ''}">
         <div class="ver-h"><span class="tl-date">${lyDate(v.d)}</span><span class="badge ${v.k === '修正' ? 'b-amend' : v.k === '增訂' ? 'b-new' : ''}">${esc(v.k)}</span>${isCur ? '<span class="badge b-j">現行</span>' : ''}
           ${i > 0 ? `<button class="linkish" data-vdiff="${i}">與前一版比較</button>` : ''}</div>
-        <div class="ver-r"><div class="vr-h">${REASON[v.k] || '理由'}</div>${v.r ? `<div class="vr-t">${esc(v.r)}</div>` : `<div class="muted">${noReason(v)}</div>`}</div>
+        <div class="ver-r"><div class="vr-h">${REASON[v.k] || '理由'}</div>${v.r ? `<div class="vr-t">${esc(v.r)}</div>${v.rs ? `<div class="vr-src">錄自${esc(v.rs)}</div>` : ''}` : `<div class="muted">${noReason(v)}</div>`}</div>
         <details class="ver-t"${isCur ? '' : ' open'}><summary>${isCur ? '本版條文（即現行條文）' : '本版條文'}</summary><div class="ver-body">${linesHTML(v.lines)}</div>
           ${v.ly ? `<div class="ver-ly"><span class="muted">立法院資料庫錄載的文字（與現行公布文字的標點或用字略有出入）：</span>${linesHTML(v.ly)}</div>` : ''}</details>
       </div>`));
@@ -1326,7 +1326,8 @@
       if (a.c > last) {
         for (let i = last + 1; i <= a.c; i++) {
           const c = LAW.chapters[i];
-          frag.append(h(`<div class="chapter-title lv-${Math.min(c.lv, 4)}" id="ch-${i}" data-lv="${c.lv}">${esc(c.t)}</div>`));
+          const hr = LAW.headReasons && LAW.headReasons[i];
+          frag.append(h(`<div class="chapter-title lv-${Math.min(c.lv, 4)}" id="ch-${i}" data-lv="${c.lv}">${esc(c.t)}${hr ? `<details class="ch-reason"><summary>立法理由</summary><div>${esc(hr)}</div></details>` : ''}</div>`));
         }
         last = a.c;
       }
@@ -1812,7 +1813,7 @@
     const list = allCases();
     v.innerHTML = `<div class="page-h"><h2>${esc(LAW.short)}・判解函釋</h2><span class="muted">大法官解釋 ${list.filter((c) => c.type === 'J').length}・判決 ${list.filter((c) => c.type === 'S').length}・函釋 ${list.filter((c) => c.type === 'A').length}${list.some((c) => c.type === 'O') ? '・其他 ' + list.filter((c) => c.type === 'O').length : ''}</span>
       <button class="btn primary" style="margin-left:auto" data-act="add">＋ 新增</button></div>
-      ${LAW.interps ? '' : `<p class="muted" style="margin-top:0">本法尚未內建判解資料。可按「新增」整理你讀到的大法官解釋／憲法法庭判決、最高法院判決或函釋，並標註相關條號；之後在該條的「判解函釋」分頁就看得到。</p>`}
+      ${LAW.interps || (LAW.cases && LAW.cases.length) ? '' : `<p class="muted" style="margin-top:0">本法尚未內建判解資料。可按「新增」整理你讀到的大法官解釋／憲法法庭判決、最高法院判決或函釋，並標註相關條號；之後在該條的「判解函釋」分頁就看得到。</p>`}
       <div class="chips">${[['all', '全部'], ['J', '大法官解釋'], ['S', '判決'], ['A', '函釋'], ['O', '其他'], ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
       <div class="field"><input type="search" placeholder="在判解函釋中搜尋（字號、要旨、條號；空格分隔多個關鍵字）" value="${esc(cvQuery)}"></div>
       <div class="cv-list"></div>`;
