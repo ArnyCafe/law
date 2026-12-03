@@ -1,0 +1,33 @@
+# Publish the static app (index.html, app.*, data/, icons/) to GitHub Pages.
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: ["claude/labor-standards-codex-ipad-pjteme", "main"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html app.css app.js sw.js manifest.webmanifest .nojekyll icons _site/
+          mkdir _site/data && cp data/lsa-data.js _site/data/
+          cp -r dist _site/dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
