@@ -988,7 +988,11 @@
   function fitPv() {
     const pv = $('#pv');
     if (!pv || !pv.clientWidth) return;
-    $$('.paper, .cert', pv).forEach((el) => { el.style.zoom = Math.min(1, (pv.clientWidth - 32) / (+el.dataset.w || 794)).toFixed(3); });
+    $$('.paper, .cert, .cardp', pv).forEach((el) => {
+      let z = Math.min(1, (pv.clientWidth - 32) / (+el.dataset.w || 794));
+      if (el.dataset.h) z = Math.min(z, Math.max(0.3, (window.innerHeight - pv.getBoundingClientRect().top - 40) / +el.dataset.h));
+      el.style.zoom = z.toFixed(3);
+    });
   }
   window.addEventListener('resize', debounce(fitPv, 150));
   function insertAtCursor(ta, text) {
@@ -1420,6 +1424,216 @@
   }
 
   /* ================================================================== *
+   * 公會證書卡紙套印：只印變動欄位（客戶、聘任期間、律師、出具日期）
+   * 座標單位 mm（欄位左緣或中心 x、垂直中心 y），可拖曳／微調／整體位移校正
+   * ================================================================== */
+  const CF = {
+    client: { n: '受聘客戶', x: 91.5, y: 37.5, size: 24, al: 'l', maxW: 100 },
+    sy: { n: '起・年', x: 135, y: 160.5, size: 15, al: 'c' }, sm: { n: '起・月', x: 152.5, y: 160.5, size: 15, al: 'c' }, sd: { n: '起・日', x: 169.5, y: 160.5, size: 15, al: 'c' },
+    ey: { n: '迄・年', x: 135, y: 178, size: 15, al: 'c' }, em: { n: '迄・月', x: 152.5, y: 178, size: 15, al: 'c' }, ed: { n: '迄・日', x: 169.5, y: 178, size: 15, al: 'c' },
+    lawyer: { n: '律師姓名', x: 131, y: 212, size: 28, al: 'l', maxW: 42 },
+    iy: { n: '出具・年', x: 135.5, y: 272, size: 16, al: 'c' }, im: { n: '出具・月', x: 159, y: 272, size: 16, al: 'c' }, id: { n: '出具・日', x: 180.5, y: 272, size: 16, al: 'c' },
+  };
+  const CARD_SIZES = { a4: ['A4（210×297）', 210, 297], b5: ['B5（182×257）', 182, 257], a5: ['A5（148×210）', 148, 210], custom: ['自訂', 0, 0] };
+  const CARD_FONTS = { kai: ['標楷體', '"BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti",serif'], ming: ['明體', '"Songti TC","STSong","PMingLiU","Noto Serif TC",serif'], hei: ['黑體', '"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif'] };
+  /* 卡紙上的預印文字（灰色模擬底稿，僅供對位參考，不列印）；A4 座標 */
+  const CARD_SIM = [
+    ['臺北律師公會', 13, 34, 12, 'box'], ['法律顧問證書', 31.5, 82, 36, 'v'],
+    ['茲', 80, 37.5, 20], ['聘任為其常年法律顧問', 80, 73, 20, 'wide'], ['倘其權利或法益遭侵害', 80, 95, 20, 'wide'], ['本律師定當依法保障之', 80, 117, 20, 'wide'], ['此證', 80, 138, 20, 'wide'],
+    ['聘任', 94, 166, 10], ['期間', 94, 175, 10], ['自', 106, 160.5, 12], ['起', 184, 160.5, 12], ['民國', 113, 169, 10], ['年', 142, 169, 10], ['月', 161, 169, 10], ['日', 177, 169, 10], ['至', 106, 178, 12], ['止', 184, 178, 12],
+    ['律師', 99, 212, 24, 'wide'], ['中華民國', 80, 272, 20, 'wide'], ['年', 147, 272, 20], ['月', 169, 272, 20], ['日', 187, 272, 20], ['No', 26, 274, 11],
+  ];
+  function cardLayout() {
+    const L = Store.get('s:cardLayout', null) || {};
+    const fields = {};
+    Object.entries(CF).forEach(([k, d]) => { fields[k] = Object.assign({ on: true }, d, (L.fields || {})[k] || {}); fields[k].n = d.n; });
+    return Object.assign({ size: 'a4', w: 210, h: 297, offX: 0, offY: 0, font: 'kai', pad: true, bold: false }, L, { fields });
+  }
+  const saveLayout = (L) => Store.set('s:cardLayout', L);
+  function cardData(r) {
+    const st = S.get();
+    return Object.assign({ client: r.client, lawyer: lawyerName(st.lawyer || '').replace(/律師$/, ''), start: r.start, end: r.end, issue: today(), no: '', printed: [] }, r.card || {});
+  }
+  function cardValues(d, L) {
+    const p = (n) => (L.pad ? String(n).padStart(2, '0') : String(n));
+    const parts = (s) => (isDate(s) ? s.split('-').map(Number) : null);
+    const v = { client: d.client || '', lawyer: d.lawyer || '' };
+    [['s', d.start], ['e', d.end], ['i', d.issue]].forEach(([k, s]) => {
+      const x = parts(s);
+      v[k + 'y'] = x ? String(x[0] - 1911) : ''; v[k + 'm'] = x ? p(x[1]) : ''; v[k + (k === 'i' ? 'd' : 'd')] = x ? p(x[2]) : '';
+    });
+    v.id = (parts(d.issue) && p(parts(d.issue)[2])) || '';
+    return v;
+  }
+  /* page HTML. mode: 'print' | 'calib' | 'edit' */
+  function cardPage(d, L, mode) {
+    const V = cardValues(d, L);
+    const sx = L.w / 210, sy = L.h / 297;
+    const fields = Object.entries(L.fields).filter(([, f]) => f.on).map(([k, f]) => {
+      const text = V[k] || (mode === 'print' ? '' : f.n);
+      let size = +f.size || 14;
+      const chars = [...String(text)].length;
+      if (f.maxW && chars) size = Math.min(size, (f.maxW / chars) / 0.3528);
+      const x = f.x + L.offX, y = f.y + L.offY;
+      return `<span class="cf ${mode === 'edit' ? 'drag' : ''} ${V[k] ? '' : 'ph'}" data-k="${k}" style="left:${x}mm;top:${y}mm;font-size:${size.toFixed(1)}pt;${f.al === 'c' ? 'transform:translate(-50%,-50%)' : 'transform:translateY(-50%)'}">${esc(text)}</span>`
+        + (mode === 'calib' ? `<i class="cxh" style="left:${x - 3}mm;top:${y}mm"></i><i class="cxv" style="left:${x}mm;top:${y - 3}mm"></i><small class="cl" style="left:${x + 1}mm;top:${y + 4}mm">${esc(f.n.replace('・', ''))}<br>${+x.toFixed(1)},${+y.toFixed(1)}</small>` : '');
+    }).join('');
+    let bg = '';
+    if (mode === 'edit') {
+      const scan = Store.get('s:cardBg', '');
+      bg = scan ? `<img class="card-scan" src="${scan}" alt="" style="opacity:${L.scanOp ?? 0.55}">`
+        : CARD_SIM.map(([t, x, y, s, kind]) => kind === 'v'
+          ? `<span class="sim v" style="left:${x * sx}mm;top:${y * sy}mm;font-size:${s}pt">${t}</span>`
+          : `<span class="sim ${kind || ''}" style="left:${x * sx}mm;top:${y * sy}mm;font-size:${s}pt">${t}</span>`).join('')
+          + `<i class="sim-line" style="left:${67.5 * sx}mm"></i><i class="sim-emb" style="left:${44 * sx}mm;top:${201 * sy}mm;width:${46 * sx}mm;height:${46 * sx}mm"></i>`;
+    }
+    if (mode === 'calib') {
+      for (let x = 10; x < L.w; x += 10) bg += `<i class="gx" style="left:${x}mm"></i><small class="gl" style="left:${x}mm;top:1mm">${x}</small>`;
+      for (let y = 10; y < L.h; y += 10) bg += `<i class="gy" style="top:${y}mm"></i><small class="gl" style="left:1mm;top:${y}mm">${y}</small>`;
+    }
+    return `<div class="cardp ${mode}" data-w="${Math.round(L.w * 3.7795)}" data-h="${Math.round(L.h * 3.7795)}"style="width:${L.w}mm;height:${L.h}mm;font-family:${CARD_FONTS[L.font][1]};${L.bold ? 'font-weight:700' : ''}">${bg}${fields}</div>`;
+  }
+  let cardState = null;
+  function pageCard(id) {
+    const r = DB.get('retainer', id);
+    if (!r) return notFound();
+    const d = cardData(r); const L = cardLayout();
+    cardState = cardState && cardState.id === id ? cardState : { id, sel: 'client' };
+    const f = L.fields[cardState.sel];
+    setTitle(`公會證書套印：${r.client}`, `<button class="btn" data-act="go" data-h="#/retainer/${r.id}">回顧問</button>
+      <button class="btn" data-act="cardCalib">列印校正頁</button>
+      <button class="btn primary" data-act="cardPrint">套印列印</button>`);
+    return `<div class="cert-ed">
+      <div class="ed-meta" id="cardForm">
+        <div class="sect"><b>證書資料</b>
+          ${F.text('client', '受聘客戶（印在「茲」之後）', d.client)}
+          ${F.text('start', '聘任期間：自', d.start, { type: 'date' })}
+          ${F.text('end', '聘任期間：至', d.end, { type: 'date' })}
+          ${F.text('lawyer', '律師姓名', d.lawyer)}
+          ${F.text('issue', '出具日期', d.issue, { type: 'date' })}
+          ${F.text('no', '卡紙編號（No，僅記錄不列印）', d.no, { inputmode: 'numeric' })}
+          ${d.printed && d.printed.length ? `<div class="small muted">列印紀錄：${d.printed.slice(-5).map((x) => esc(x)).join('、')}</div>` : ''}</div>
+        <div class="sect"><b>欄位位置（拖曳預覽中的文字，或在此微調）</b>
+          <select id="cfSel">${Object.entries(L.fields).map(([k, x]) => `<option value="${k}" ${k === cardState.sel ? 'selected' : ''}>${x.n}${x.on ? '' : '（不印）'}</option>`).join('')}</select>
+          <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:6px">
+            <label class="f"><span>X（mm）</span><input type="number" step="0.5" data-lf="x" value="${f.x}"></label>
+            <label class="f"><span>Y（mm）</span><input type="number" step="0.5" data-lf="y" value="${f.y}"></label>
+            <label class="f"><span>字級（pt）</span><input type="number" step="0.5" data-lf="size" value="${f.size}"></label></div>
+          <div class="row"><label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-lf="on" ${f.on ? 'checked' : ''}>列印此欄</label>
+            <select data-lf="al" style="min-height:30px;font-size:13px"><option value="l" ${f.al === 'l' ? 'selected' : ''}>左緣對齊</option><option value="c" ${f.al === 'c' ? 'selected' : ''}>置中對齊</option></select></div>
+          <div class="row" style="gap:4px">${[['←', -0.5, 0], ['→', 0.5, 0], ['↑', 0, -0.5], ['↓', 0, 0.5]].map(([t, dx, dy]) => `<button class="btn sm" data-act="cfNudge" data-dx="${dx}" data-dy="${dy}">${t}</button>`).join('')}<span class="small muted">每次 0.5 mm；Mac 可用方向鍵</span></div></div>
+        <div class="sect"><b>紙張與整體校正</b>
+          ${F.sel('size', '卡紙尺寸', Object.entries(CARD_SIZES).map(([k, v]) => [k, v[0]]), L.size)}
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px">
+            <label class="f"><span>寬（mm）</span><input type="number" step="0.5" data-lg="w" value="${L.w}"></label>
+            <label class="f"><span>高（mm）</span><input type="number" step="0.5" data-lg="h" value="${L.h}"></label>
+            <label class="f"><span>整體右移（mm）</span><input type="number" step="0.5" data-lg="offX" value="${L.offX}"></label>
+            <label class="f"><span>整體下移（mm）</span><input type="number" step="0.5" data-lg="offY" value="${L.offY}"></label></div>
+          ${F.sel('font', '字型', Object.entries(CARD_FONTS).map(([k, v]) => [k, v[0]]), L.font)}
+          <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-lg="pad" ${L.pad ? 'checked' : ''}>月、日補零（01、06）</label>
+          <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-lg="bold" ${L.bold ? 'checked' : ''}>粗體</label>
+          <div class="row"><label class="btn sm">${Store.get('s:cardBg') ? '更換' : '上傳'}卡紙掃描圖（對位用）<input type="file" accept="image/*" data-act="cardBg" hidden></label>
+            ${Store.get('s:cardBg') ? `<button class="btn sm" data-act="cardBgDel">移除掃描圖</button><label class="small" style="display:flex;gap:4px;align-items:center">透明度<input type="range" min="0.15" max="1" step="0.05" data-lg="scanOp" value="${L.scanOp ?? 0.55}" style="width:90px"></label>` : ''}</div>
+          <button class="btn sm danger" data-act="cardReset">還原預設版面</button>
+          <div class="notice">校正步驟：① 上傳卡紙的掃描檔或正面拍照（裁切至卡紙邊緣），將欄位拖到空白處；② 按「列印校正頁」用一般白紙印出，疊在卡紙上對著光檢查；③ 若整批偏移，調整「整體右移／下移」；④ 再以卡紙「套印列印」。列印時紙張大小請選與卡紙相同，縮放選 100%（實際大小）。版面設定所有顧問共用。</div></div>
+      </div>
+      <div class="ed-pv" id="pv">${cardPage(d, L, 'edit')}</div>
+    </div>`;
+  }
+  function bindCard() {
+    const form = $('#cardForm'); if (!form) return;
+    const id = cardState.id;
+    const redraw = () => { const r = DB.get('retainer', id); $('#pv').innerHTML = cardPage(cardData(r), cardLayout(), 'edit'); markSel(); fitPv(); };
+    const markSel = () => $$('#pv .cf').forEach((el) => el.classList.toggle('sel', el.dataset.k === cardState.sel));
+    const doSave = () => {
+      const r = DB.get('retainer', id); if (!r || !form.isConnected) return;
+      const c = cardData(r);
+      ['client', 'start', 'end', 'lawyer', 'issue', 'no'].forEach((k) => { const el = form.querySelector(`[name=${k}]`); if (el) c[k] = el.value; });
+      r.card = c; DB.put('retainer', r); redraw();
+    };
+    const save = debounce(doSave, 250);
+    form.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.dataset.lf) { const L = cardLayout(); const f = L.fields[cardState.sel]; f[t.dataset.lf] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? +t.value : t.value; saveLayout(L); redraw(); return; }
+      if (t.dataset.lg) { const L = cardLayout(); L[t.dataset.lg] = t.type === 'checkbox' ? t.checked : +t.value; if (t.dataset.lg === 'w' || t.dataset.lg === 'h') L.size = 'custom'; saveLayout(L); redraw(); return; }
+      if (t.name) save();
+    });
+    form.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.id === 'cfSel') { cardState.sel = t.value; render(); return; }
+      if (t.dataset.lf === 'al' || t.dataset.lf === 'on') { const L = cardLayout(); L.fields[cardState.sel][t.dataset.lf] = t.type === 'checkbox' ? t.checked : t.value; saveLayout(L); render(); return; }
+      if (t.name === 'size' && CARD_SIZES[t.value][1]) { // rescale positions proportionally
+        const L = cardLayout(); const [, nw, nh] = CARD_SIZES[t.value];
+        const kx = nw / L.w, ky = nh / L.h;
+        Object.values(L.fields).forEach((f) => { f.x = Math.round(f.x * kx * 2) / 2; f.y = Math.round(f.y * ky * 2) / 2; if (f.maxW) f.maxW = Math.round(f.maxW * kx); });
+        Object.assign(L, { size: t.value, w: nw, h: nh }); saveLayout(L); render(); return;
+      }
+      if (t.name === 'font') { const L = cardLayout(); L.font = t.value; saveLayout(L); redraw(); return; }
+      if (t.name) save();
+    });
+    // drag fields in the preview
+    const pv = $('#pv');
+    pv.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('.cf.drag'); if (!el) return;
+      e.preventDefault();
+      const card = $('.cardp', pv); const rect = card.getBoundingClientRect(); const L = cardLayout();
+      const mmX = L.w / rect.width, mmY = L.h / rect.height;
+      const k = el.dataset.k; const f = L.fields[k];
+      if (cardState.sel !== k) { cardState.sel = k; const s = $('#cfSel'); if (s) s.value = k; markSel(); }
+      const x0 = e.clientX, y0 = e.clientY, fx = f.x, fy = f.y;
+      el.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        f.x = Math.round((fx + (ev.clientX - x0) * mmX) * 2) / 2; f.y = Math.round((fy + (ev.clientY - y0) * mmY) * 2) / 2;
+        el.style.left = (f.x + L.offX) + 'mm'; el.style.top = (f.y + L.offY) + 'mm';
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        saveLayout(L); render();
+      };
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+    window.__flushBrief = doSave;
+    window.__cardKeys = (e) => {
+      if (!$('#cardForm') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!m) return;
+      e.preventDefault(); const st = e.shiftKey ? 2 : 0.5;
+      cardNudge(m[0] * st, m[1] * st);
+    };
+    markSel(); fitPv();
+  }
+  function cardNudge(dx, dy) {
+    const L = cardLayout(); const f = L.fields[cardState.sel];
+    f.x = Math.round((f.x + dx) * 2) / 2; f.y = Math.round((f.y + dy) * 2) / 2; saveLayout(L);
+    const xi = $('[data-lf=x]'), yi = $('[data-lf=y]'); if (xi) xi.value = f.x; if (yi) yi.value = f.y;
+    const r = DB.get('retainer', cardState.id); $('#pv').innerHTML = cardPage(cardData(r), L, 'edit'); $$('#pv .cf').forEach((el) => el.classList.toggle('sel', el.dataset.k === cardState.sel)); fitPv();
+  }
+  function setCardBg(file) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        Store.set('s:cardBg', cv.toDataURL('image/jpeg', 0.82)); toast('已載入掃描圖'); render();
+      };
+      img.onerror = () => toast('無法讀取圖片');
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function printCard(mode) {
+    const f = window.__flushBrief; f && f();
+    const r = DB.get('retainer', cardState.id); const L = cardLayout(); const d = cardData(r);
+    let st = $('#certPage');
+    if (!st) { st = document.createElement('style'); st.id = 'certPage'; document.head.appendChild(st); }
+    st.textContent = `@page { size: ${L.w}mm ${L.h}mm; margin: 0; }`;
+    if (mode === 'print') { d.printed = [...(d.printed || []), `${rocShort(today())}${d.no ? ' No.' + d.no : ''}`].slice(-20); r.card = d; DB.put('retainer', r); }
+    printNode(cardPage(d, L, mode));
+  }
+
+  /* ================================================================== *
    * retainers (法律顧問)
    * ================================================================== */
   function retainerForm(r = {}) {
@@ -1474,6 +1688,7 @@
     const r = DB.get('retainer', id);
     if (!r) return notFound();
     setTitle(r.client, `<button class="btn" data-act="editRet" data-id="${r.id}">編輯</button>
+      <button class="btn" data-act="go" data-h="#/card/${r.id}">公會證書套印</button>
       <button class="btn" data-act="go" data-h="#/cert/${r.id}">顧問證書</button>
       <button class="btn" data-act="timerStart" data-ret="${r.id}">⏱ 開始計時</button>
       <button class="btn primary" data-act="newTime" data-ret="${r.id}">＋ 記錄工時</button>`);
@@ -1846,6 +2061,7 @@
     Store.keys('r:').forEach((k) => { data[k] = Store.get(k); });
     data['s:settings'] = Store.get('s:settings', {});
     if (Store.get('s:seal')) data['s:seal'] = Store.get('s:seal');
+    if (Store.get('s:cardLayout')) data['s:cardLayout'] = Store.get('s:cardLayout');
     const out = { app: 'casebook', version: 1, exportedAt: new Date().toISOString(), data };
     const n = new Date();
     download(`案件簿備份-${n.getFullYear()}${pad2(n.getMonth() + 1)}${pad2(n.getDate())}-${pad2(n.getHours())}${pad2(n.getMinutes())}.json`, JSON.stringify(out), 'application/json');
@@ -1860,7 +2076,7 @@
         if (k.startsWith('r:')) {
           const cur = Store.get(k);
           if (!cur) { Store.set(k, v); add++; } else if ((v.updatedAt || 0) > (cur.updatedAt || 0)) { Store.set(k, v); upd++; }
-        } else if (k === 's:seal') {
+        } else if (k === 's:seal' || k === 's:cardLayout') {
           if (!Store.get(k)) Store.set(k, v);
         } else if (k === 's:settings') {
           const cur = Store.get(k, {});
@@ -1935,6 +2151,7 @@
       case 'retainers': html = pageRetainers(); break;
       case 'retainer': html = pageRetainer(id, q); break;
       case 'cert': html = pageCert(id); break;
+      case 'card': html = pageCard(id); break;
       case 'time': html = pageTime(q); break;
       case 'calc': html = pageCalc(q); break;
       case 'settings': html = pageSettings(); break;
@@ -1945,11 +2162,12 @@
     main.innerHTML = html;
     main.scrollTop = keepScroll;
     lastRoute = location.hash;
-    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', cert: 'retainers', search: '' }[name] ?? name;
+    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', cert: 'retainers', card: 'retainers', search: '' }[name] ?? name;
     $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more', 'letters', 'letter'].includes(name))));
     if (name === 'brief') bindBriefEditor();
     if (name === 'letter') bindLetterEditor();
     if (name === 'cert') bindCert();
+    if (name === 'card') bindCard();
     if (name === 'calc') bindCalc();
     if (name !== 'search') $('#q').value = '';
   }
@@ -1972,6 +2190,11 @@
     newBrief: (el) => newBriefDialog(el.dataset.case),
     newLetter: (el) => newLetterDialog(el.dataset.case),
     certPrint: () => printCert(),
+    cardPrint: () => printCard('print'),
+    cardCalib: () => printCard('calib'),
+    cfNudge: (el) => cardNudge(+el.dataset.dx, +el.dataset.dy),
+    cardBgDel: () => { const f = window.__flushBrief; f && f(); window.__flushBrief = null; Store.del('s:cardBg'); render(); },
+    cardReset: async () => { if (await ask('還原所有欄位位置、紙張與校正設定為預設值？', '還原')) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; Store.del('s:cardLayout'); render(); } },
     certReset: () => {
       const r = DB.get('retainer', certState.id); const pz = CERT_PRESETS[r.cert.style] || CERT_PRESETS.cert;
       Object.assign(r.cert, { title: pz.title, en: pz.en, body: pz.body, issuer: pz.issuer }); window.__flushBrief = null; DB.put('retainer', r); render();
@@ -2045,6 +2268,7 @@
     if (a === 'timeWho') { const q = route().q; q.set('who', el.value); location.hash = '#/time?' + q.toString(); }
     if (a === 'restore' && el.files[0]) { restore(el.files[0]); el.value = ''; }
     if (a === 'icsImport' && el.files[0]) { importICSFile(el.files[0]); el.value = ''; }
+    if (a === 'cardBg' && el.files[0]) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; setCardBg(el.files[0]); el.value = ''; }
     if (a === 'certSeal' && el.files[0]) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; setSeal(el.files[0]); el.value = ''; }
   });
   document.addEventListener('submit', (e) => {
@@ -2065,6 +2289,7 @@
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { location.hash = '#/search?q=' + encodeURIComponent(q.value.trim()); } });
   q.addEventListener('input', debounce(() => { const v = q.value.trim(); if (v.length >= 2 || (v && route().name === 'search')) { const pos = q.selectionStart; location.hash = '#/search?q=' + encodeURIComponent(v); requestAnimationFrame(() => { q.value = v; q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) {} }); } }, 400));
   document.addEventListener('keydown', (e) => {
+    if (route().name === 'card' && window.__cardKeys) window.__cardKeys(e);
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); q.focus(); q.select(); }
     if ((e.metaKey || e.ctrlKey) && e.key === 'p' && route().name === 'brief') { e.preventDefault(); ACT.briefPrint(); }
   });

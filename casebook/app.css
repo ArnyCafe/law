@@ -361,3 +361,28 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .print-root .cert-seal.ph { display: none; }
   .cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* 公會證書卡紙套印 */
+.cardp { position: relative; margin: 0 auto; background: #fff; color: #000; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.2); color-scheme: light; }
+.cardp.edit { touch-action: none; user-select: none; -webkit-user-select: none; }
+.cardp .cf { position: absolute; white-space: nowrap; line-height: 1; letter-spacing: .02em; }
+.cardp.edit .cf { cursor: move; outline: 1px dashed rgba(47,109,181,.55); outline-offset: 1.5mm; border-radius: 1px; color: #0b2a6b; }
+.cardp.edit .cf.sel { outline: 2px solid #2f6db5; background: rgba(47,109,181,.08); }
+.cardp .cf.ph { color: #9aa5b5; }
+.cardp .card-scan { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.cardp .sim { position: absolute; color: #c9ced6; transform: translateY(-50%); white-space: nowrap; pointer-events: none; font-weight: 700; }
+.cardp .sim.v { writing-mode: vertical-rl; transform: none; letter-spacing: .25em; color: #e3c7d6; }
+.cardp .sim.box { border: 1px solid #c9ced6; padding: 1mm 2mm; transform: none; }
+.cardp .sim-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid #e3c7d6; }
+.cardp.calib .gx { position: absolute; top: 0; bottom: 0; border-left: .2pt solid #ddd; }
+.cardp.calib .gy { position: absolute; left: 0; right: 0; border-top: .2pt solid #ddd; }
+.cardp.calib .gl { position: absolute; font: 6pt/1 sans-serif; color: #999; }
+.cardp.calib .cxh { position: absolute; width: 6mm; height: 0; border-top: .4pt solid #e33; }
+.cardp.calib .cxv { position: absolute; width: 0; height: 6mm; border-left: .4pt solid #e33; }
+.cardp.calib .cl { position: absolute; font: 5.5pt/1.15 sans-serif; color: #e33; white-space: nowrap; }
+@media print {
+  .print-root .cardp { box-shadow: none; zoom: 1 !important; margin: 0; }
+  .print-root .cardp .cf { outline: none; background: none; }
+}
+.cardp .sim.wide { letter-spacing: .5em; }
+.cardp .sim-emb { position: absolute; border: 1.5px solid #e6dcc2; border-radius: 50%; pointer-events: none; }
