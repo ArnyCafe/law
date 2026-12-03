@@ -357,7 +357,7 @@
     return `<div class="item ${e.done ? 'done' : ''}">${left}${box}
       <div class="main-col clickable" data-act="${e.virtual ? 'openRet' : 'editEv'}" data-id="${e.virtual ? e.retainerId : e.id}">
         <div class="t"><span class="badge b-${e.type}">${EV_TYPES[e.type] || '其他'}</span> ${esc(e.title)}</div>
-        <div class="s">${[e.time, e.location, showCase && c ? `<a href="#/case/${c.id}" onclick="event.stopPropagation()">${esc(c.title)}</a>` : '', e.basis, dleft !== null ? (dleft < 0 ? `<b style="color:var(--red)">逾期 ${-dleft} 日</b>` : dleft === 0 ? '<b style="color:var(--red)">今日屆滿</b>' : `剩 ${dleft} 日`) : ''].filter(Boolean).join('　·　')}</div>
+        <div class="s">${[e.time ? e.time + (e.endTime ? '–' + e.endTime : '') : '', e.location, e.source === 'ics' ? '個人行事曆' : '', showCase && c ? `<a href="#/case/${c.id}" onclick="event.stopPropagation()">${esc(c.title)}</a>` : '', e.basis, dleft !== null ? (dleft < 0 ? `<b style="color:var(--red)">逾期 ${-dleft} 日</b>` : dleft === 0 ? '<b style="color:var(--red)">今日屆滿</b>' : `剩 ${dleft} 日`) : ''].filter(Boolean).join('　·　')}</div>
       </div></div>`;
   }
 
@@ -371,6 +371,7 @@
         ${F.text('title', '標題', e.title, { full: true, ph: '例：言詞辯論、上訴期間屆滿、準備書狀提出', req: true })}
         ${F.text('date', '日期', e.date, { type: 'date' })}
         ${F.text('time', '時間', e.time, { type: 'time' })}
+        ${F.text('endTime', '結束時間', e.endTime, { type: 'time' })}
         ${F.text('location', '地點／法庭', e.location, { ph: '例：第12法庭' })}
         ${F.text('remind', '提前提醒（日）', e.remind, { type: 'number', hint: '匯出至「行事曆」時加入提醒' })}
         ${F.text('basis', '依據／備註', e.basis, { full: true, ph: '例：民事訴訟法第440條' })}
@@ -388,33 +389,273 @@
   /* ================================================================== *
    * ICS export
    * ================================================================== */
+  /* ================================================================== *
+   * 行事曆雙向同步：ICS 匯出／匯入（Apple 行事曆、Google 日曆、Outlook）
+   * 本 App 事件的 UID 固定為 <id>@casebook，匯入時可對應回原紀錄；
+   * 從個人行事曆匯入的事件保留原 UID（icsUid），重複匯入只更新不重複。
+   * ================================================================== */
   function icsEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
-  function exportICS(events, name = '律師案件簿') {
+  const icsUnesc = (s) => String(s || '').replace(/\\n/gi, '\n').replace(/\\([,;:\\])/g, '$1');
+  const icsDate = (s) => s.replace(/-/g, '');
+  const icsDT = (s, t) => `${icsDate(s)}T${t.replace(':', '')}00`;
+  const minToHM = (m) => `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
+  const hmToMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  function icsFold(line) { // RFC 5545: lines ≤ 75 octets
+    const out = []; let cur = ''; let bytes = 0;
+    for (const ch of line) {
+      const b = new TextEncoder().encode(ch).length;
+      if (bytes + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  }
+  function exportICS(events, name = '律師案件簿', o = {}) {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//casebook//zh-TW', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${icsEscape(name)}`];
-    events.filter((e) => e.date && !e.done).forEach((e) => {
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//casebook//zh-TW', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape(name)}`, 'X-WR-TIMEZONE:Asia/Taipei'];
+    let n = 0;
+    events.filter((e) => e.date && (o.includeDone || !e.done) && (o.includeImported || e.source !== 'ics')).forEach((e) => {
       const c = e.caseId && DB.get('case', e.caseId);
-      const d = e.date.replace(/-/g, '');
-      L.push('BEGIN:VEVENT', `UID:${e.id}@casebook`, `DTSTAMP:${stamp}`);
-      if (e.time) {
-        const [hh, mm] = e.time.split(':');
-        const endMin = +hh * 60 + +mm + 60;
-        L.push(`DTSTART:${d}T${hh}${mm}00`, `DTEND:${d}T${pad2(Math.floor(endMin / 60) % 24)}${pad2(endMin % 60)}00`);
-      } else {
-        L.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addDays(e.date, 1).replace(/-/g, '')}`);
+      const own = e.source !== 'ics';
+      n++;
+      L.push('BEGIN:VEVENT', `UID:${icsEscape(e.icsUid || `${e.id}@casebook`)}`, `DTSTAMP:${stamp}`);
+      if (e.updatedAt) {
+        L.push(`LAST-MODIFIED:${new Date(e.updatedAt).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`);
+        L.push(`SEQUENCE:${Math.floor(e.updatedAt / 1000) - 1700000000}`);
       }
-      L.push(`SUMMARY:${icsEscape(`【${EV_TYPES[e.type] || ''}】${e.title}${c ? '－' + c.title : ''}`)}`);
+      if (e.time) {
+        const end = e.endTime && e.endTime > e.time ? e.endTime : minToHM(Math.min(hmToMin(e.time) + 60, 23 * 60 + 59));
+        L.push(`DTSTART;TZID=Asia/Taipei:${icsDT(e.date, e.time)}`, `DTEND;TZID=Asia/Taipei:${icsDT(e.date, end)}`);
+      } else {
+        L.push(`DTSTART;VALUE=DATE:${icsDate(e.date)}`, `DTEND;VALUE=DATE:${icsDate(addDays(e.date, 1))}`);
+      }
+      L.push(`SUMMARY:${icsEscape(own ? `【${EV_TYPES[e.type] || '其他'}】${e.title}${c ? '－' + c.title : ''}` : e.title)}`);
       if (e.location) L.push(`LOCATION:${icsEscape(e.location)}`);
-      const desc = [c && `案件：${c.title} ${caseNo(c)}`, c && c.client && `委任人：${c.client}`, e.basis, e.notes].filter(Boolean).join('\n');
+      const desc = own ? [c && `案件：${c.title} ${caseNo(c)}`, c && c.client && `委任人：${c.client}`, e.basis, e.notes].filter(Boolean).join('\n') : e.notes;
       if (desc) L.push(`DESCRIPTION:${icsEscape(desc)}`);
+      L.push(`CATEGORIES:${icsEscape(EV_TYPES[e.type] || '其他')}`, `X-CASEBOOK-TYPE:${e.type}`);
+      if (e.caseId) L.push(`X-CASEBOOK-CASE:${e.caseId}`);
+      if (e.done) L.push('STATUS:CANCELLED');
       const rem = e.type === 'renew' ? 30 : +e.remind;
-      if (rem > 0) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.title)}`, `TRIGGER:-P${rem}D`, 'END:VALARM');
-      if (e.time) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.title)}`, 'TRIGGER:-PT1H', 'END:VALARM');
+      if (own && rem > 0) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.title)}`, `TRIGGER:-P${rem}D`, 'END:VALARM');
+      if (own && e.time) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(e.title)}`, 'TRIGGER:-PT1H', 'END:VALARM');
       L.push('END:VEVENT');
     });
+    L.push('BEGIN:VTIMEZONE', 'TZID:Asia/Taipei', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0800', 'TZOFFSETTO:+0800', 'TZNAME:CST', 'END:STANDARD', 'END:VTIMEZONE');
     L.push('END:VCALENDAR');
-    download(`${name}.ics`, L.join('\r\n'), 'text/calendar');
+    if (!n) { toast('沒有符合條件的事件可匯出'); return 0; }
+    download(`${name}.ics`, L.map(icsFold).join('\r\n') + '\r\n', 'text/calendar');
+    toast(`已匯出 ${n} 筆`);
+    return n;
   }
+  function exportDialog() {
+    const types = Object.entries(EV_TYPES);
+    formDialog({
+      title: '匯出到個人行事曆（.ics）', saveText: '匯出',
+      body: `${F.sel('range', '範圍', [['future', '今天以後'], ['recent', '近 30 日起'], ['all', '全部']], 'future')}
+        ${F.sel('scope', '案件', caseOpts('（全部案件與未分類）'), '')}
+        <div class="f full"><span>類別</span><div class="row">${types.map(([k, n]) => `<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="t_${k}" checked>${n}</label>`).join('')}</div></div>
+        ${F.check('includeDone', '包含已完成（以「已取消」狀態匯出，可讓行事曆中的舊事件標示取消）', false)}
+        ${F.check('includeImported', '包含從個人行事曆匯入的事件', false)}
+        <div class="notice full" style="grid-column:1/-1">匯出的每筆事件都有固定識別碼。之後再次匯出、匯入同一個行事曆時會更新原事件，不會重複。<br>
+        <b>iPad／iPhone</b>：點下載的檔案 →「加入全部」並選擇行事曆。<b>Mac</b>：在行事曆 App 開啟檔案，選擇行事曆。<b>Google 日曆</b>：設定 → 匯入與匯出 → 匯入。<br>建議在行事曆中另建一個「律師案件簿」行事曆專門接收。</div>`,
+      onSave(d) {
+        const from = d.range === 'future' ? today() : d.range === 'recent' ? addDays(today(), -30) : '0000';
+        const ev = allEvents().filter((e) => e.date && e.date >= from && d['t_' + e.type] && (!d.scope || e.caseId === d.scope));
+        return exportICS(ev, d.scope ? caseName(d.scope) : '律師案件簿', d) > 0;
+      },
+    });
+  }
+
+  /* ---------- import ---------- */
+  function parseICS(text) {
+    const lines = String(text).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+    const evs = []; const stack = []; let cur = null;
+    for (const raw of lines) {
+      const m = raw.match(/^([A-Za-z0-9-]+)((?:;(?:[^:"]|"[^"]*")*)?):(.*)$/);
+      if (!m) continue;
+      const name = m[1].toUpperCase(); const val = m[3];
+      const params = {};
+      (m[2].match(/;[^;]+/g) || []).forEach((p) => { const i = p.indexOf('='); params[p.slice(1, i).toUpperCase()] = p.slice(i + 1).replace(/^"|"$/g, ''); });
+      if (name === 'BEGIN') { stack.push(val.toUpperCase()); if (val.toUpperCase() === 'VEVENT') cur = { exdate: [] }; continue; }
+      if (name === 'END') { if (stack.pop() === 'VEVENT' && cur) { evs.push(cur); cur = null; } continue; }
+      if (!cur || stack[stack.length - 1] !== 'VEVENT') continue;
+      if (['SUMMARY', 'LOCATION', 'DESCRIPTION', 'STATUS', 'UID', 'RRULE', 'X-CASEBOOK-TYPE', 'X-CASEBOOK-CASE'].includes(name)) cur[name] = name === 'UID' || name === 'RRULE' ? val : icsUnesc(val);
+      else if (['DTSTART', 'DTEND', 'RECURRENCE-ID'].includes(name)) cur[name] = { v: val, p: params };
+      else if (name === 'DURATION') cur.DURATION = val;
+      else if (name === 'EXDATE') val.split(',').forEach((v) => cur.exdate.push({ v, p: params }));
+    }
+    return evs;
+  }
+  function tzToLocal(y, mo, d, h, mi, tz) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const want = Date.UTC(y, mo - 1, d, h, mi); let t = want;
+      for (let i = 0; i < 2; i++) {
+        const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+        t += want - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+      }
+      return new Date(t);
+    } catch (e) { return new Date(y, mo - 1, d, h, mi); }
+  }
+  const localDT = (dt) => ({ date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`, time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}` });
+  function icsTime(x) {
+    if (!x || !x.v) return null;
+    const v = x.v.trim(); const p = x.p || {};
+    let m = v.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (m || p.VALUE === 'DATE') { m = m || v.match(/^(\d{4})(\d{2})(\d{2})/); return m ? { date: `${m[1]}-${m[2]}-${m[3]}`, time: '' } : null; }
+    m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);
+    if (!m) return null;
+    const [y, mo, d, h, mi] = m.slice(1, 6).map(Number);
+    if (m[7]) return localDT(new Date(Date.UTC(y, mo - 1, d, h, mi)));
+    if (p.TZID) return localDT(tzToLocal(y, mo, d, h, mi, p.TZID));
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
+  }
+  const WDK = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  function occurrences(ev, st, from, to) {
+    if (!ev.RRULE) return st.date >= from && st.date <= to ? [st.date] : [];
+    const R = Object.fromEntries(ev.RRULE.split(';').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; }));
+    const iv = +R.INTERVAL || 1, count = +R.COUNT || 0;
+    const until = R.UNTIL ? (icsTime({ v: R.UNTIL, p: {} }) || {}).date : null;
+    const ex = new Set(ev.exdate.map((x) => (icsTime(x) || {}).date));
+    const days = R.FREQ === 'WEEKLY' && R.BYDAY ? R.BYDAY.split(',').map((x) => WDK.indexOf(x.slice(-2))).filter((x) => x >= 0).sort() : null;
+    const out = []; let n = 0;
+    for (let i = 0; i < 5000; i++) {
+      let c;
+      if (R.FREQ === 'DAILY') c = [addDays(st.date, i * iv)];
+      else if (R.FREQ === 'WEEKLY') { const ws = addDays(st.date, i * 7 * iv - dow(st.date)); c = (days || [dow(st.date)]).map((w) => addDays(ws, w)).filter((d) => d >= st.date); }
+      else if (R.FREQ === 'MONTHLY') c = [addMonths(st.date, i * iv)];
+      else if (R.FREQ === 'YEARLY') c = [addMonths(st.date, i * 12 * iv)];
+      else return st.date >= from && st.date <= to ? [st.date] : [];
+      for (const d of c) {
+        if ((until && d > until) || d > to) return out;
+        n++; if (count && n > count) return out;
+        if (d >= from && !ex.has(d)) out.push(d);
+      }
+    }
+    return out;
+  }
+  const HEAR_RE = /開庭|庭期|言詞辯論|準備程序|宣判|調解|審理|訊問|偵查庭|辯論/;
+  const DL_RE = /期限|屆滿|截止|到期|deadline|due/i;
+  function guessCase(text) {
+    const t = String(text || '');
+    return DB.all('case').filter((c) => c.status !== '結案').find((c) => (caseNo(c) && t.includes(caseNo(c))) || (c.caseWord && c.caseNum && t.includes(`${c.caseWord}字第${c.caseNum}號`)) || (c.client && c.client.length >= 2 && !/○/.test(c.client) && t.includes(c.client)) || (c.title.length >= 4 && t.includes(c.title)));
+  }
+  function buildImportPlan(evs, o) {
+    const from = o.range === 'all' ? '0000-01-01' : addDays(today(), -30);
+    const to = addDays(today(), 730);
+    const overrides = new Map();
+    evs.filter((e) => e['RECURRENCE-ID']).forEach((e) => { const r = icsTime(e['RECURRENCE-ID']); if (r) overrides.set(`${e.UID}#${r.date}`, e); });
+    const byIcs = new Map(DB.all('event').filter((e) => e.icsUid).map((e) => [e.icsUid, e]));
+    const plan = { add: [], upd: [], same: 0, skip: 0 };
+    const recs = [];
+    evs.forEach((e) => {
+      if (e['RECURRENCE-ID'] && evs.some((m) => m.UID === e.UID && !m['RECURRENCE-ID'])) return;
+      const st = icsTime(e.DTSTART); if (!st) { plan.skip++; return; }
+      occurrences(e, st, from, to).forEach((date) => {
+        const ov = e.RRULE ? overrides.get(`${e.UID}#${date}`) : null;
+        const src = ov || e;
+        const s = ov ? icsTime(ov.DTSTART) || { date, time: st.time } : { date, time: st.time };
+        let endTime = '';
+        const en = icsTime(src.DTEND);
+        if (s.time && en && en.time && en.date === (ov ? s.date : st.date)) endTime = en.time;
+        let note = '';
+        if (!s.time && en && en.date && diffDays(st.date, en.date) > 1) note = `（至 ${dlabel(addDays(date, diffDays(st.date, en.date) - 1))}）`;
+        recs.push({ uid: e.RRULE ? `${e.UID}#${date}` : (e.UID || `noid-${date}-${src.SUMMARY}`), cancelled: /CANCELLED/i.test(src.STATUS || ''), date: s.date, time: s.time, endTime,
+          title: (src.SUMMARY || '（無標題）').trim(), location: src.LOCATION || '', notes: [(src.DESCRIPTION || '').trim(), note].filter(Boolean).join('\n'), xtype: src['X-CASEBOOK-TYPE'], xcase: src['X-CASEBOOK-CASE'] });
+      });
+    });
+    recs.forEach((r) => {
+      const own = r.uid.match(/^(.+)@casebook$/);
+      if (own) {
+        if (own[1].startsWith('renew-')) { plan.same++; return; }
+        const cur = Store.get(`r:event:${own[1]}`);
+        if (cur && cur.deleted) { plan.skip++; return; }
+        const c = r.xcase && DB.get('case', r.xcase);
+        let title = r.title.replace(/^【[^】]*】/, '');
+        const ec = cur ? cur.caseId && DB.get('case', cur.caseId) : c;
+        if (ec && title.endsWith('－' + ec.title)) title = title.slice(0, -(ec.title.length + 1));
+        if (!cur) {
+          if (r.cancelled) { plan.skip++; return; }
+          plan.add.push({ id: own[1], type: EV_TYPES[r.xtype] ? r.xtype : 'other', title, date: r.date, time: r.time, endTime: r.endTime, location: r.location, caseId: c ? c.id : '', notes: '', remind: S.get().remindDays, restore: true });
+          return;
+        }
+        const ch = {};
+        if (r.date !== cur.date) ch.date = r.date;
+        if ((r.time || '') !== (cur.time || '')) ch.time = r.time;
+        if (r.time && r.endTime && r.endTime !== (cur.endTime || '') && !(!cur.endTime && hmToMin(r.endTime) - hmToMin(r.time) === 60)) ch.endTime = r.endTime;
+        if ((r.location || '') !== (cur.location || '')) ch.location = r.location;
+        if (title && title !== cur.title) ch.title = title;
+        if (r.cancelled && !cur.done) ch.done = true;
+        Object.keys(ch).length ? plan.upd.push({ cur, ch }) : plan.same++;
+        return;
+      }
+      const cur = byIcs.get(r.uid);
+      if (cur) {
+        const ch = {};
+        ['date', 'time', 'endTime', 'title', 'location', 'notes'].forEach((k) => { if ((r[k] || '') !== (cur[k] || '')) ch[k] = r[k]; });
+        if (r.cancelled && !cur.done) ch.done = true;
+        Object.keys(ch).length ? plan.upd.push({ cur, ch }) : plan.same++;
+        return;
+      }
+      if (r.cancelled) { plan.skip++; return; }
+      const blob = `${r.title} ${r.location} ${r.notes}`;
+      const type = o.type !== 'auto' ? o.type : HEAR_RE.test(blob) ? 'hearing' : DL_RE.test(blob) ? 'deadline' : 'meeting';
+      const c = o.match ? guessCase(blob) : null;
+      plan.add.push({ type, title: r.title, date: r.date, time: r.time, endTime: r.endTime, location: r.location, notes: r.notes, caseId: c ? c.id : '', icsUid: r.uid, source: 'ics', remind: '' });
+    });
+    plan.add.sort((a, b) => evSort(a, b));
+    return plan;
+  }
+  function importDialog(evs, fileName) {
+    let plan;
+    const form = formDialog({
+      title: `從個人行事曆匯入：${fileName}`, saveText: '匯入', wide: true,
+      body: `${F.sel('range', '範圍', [['recent', '近 30 日起（含未來兩年）'], ['all', '全部（含過去）']], 'recent')}
+        ${F.sel('type', '新事件類別', [['auto', '自動判斷（開庭→庭期、期限→期限，其餘為會議）'], ...Object.entries(EV_TYPES).filter(([k]) => k !== 'renew')], 'auto')}
+        ${F.check('match', '依案號、委任人、案由自動對應案件', true)}
+        <div id="impPv" class="full" style="grid-column:1/-1"></div>`,
+      onSave() {
+        let a = 0, u = 0;
+        plan.upd.forEach(({ cur, ch }, i) => { if (form[`u_${i}`] && form[`u_${i}`].checked) { Object.assign(cur, ch); DB.put('event', cur); u++; } });
+        plan.add.forEach((r, i) => {
+          if (!(form[`a_${i}`] && form[`a_${i}`].checked)) return;
+          const sel = form[`c_${i}`]; if (sel) r.caseId = sel.value;
+          const rec = Object.assign({}, r); delete rec.restore;
+          if (r.restore) { rec.createdAt = Date.now(); }
+          DB.put('event', rec); a++;
+        });
+        Store.set('s:lastIcsImport', Date.now());
+        toast(`匯入完成：新增 ${a} 筆、更新 ${u} 筆`); render();
+      },
+    });
+    const opts = caseOpts('（不指定）');
+    const draw = () => {
+      plan = buildImportPlan(evs, { range: form.range.value, type: form.type.value, match: form.match.checked });
+      const row = (r, i) => `<tr><td><input type="checkbox" name="a_${i}" checked></td><td style="white-space:nowrap">${dlabel(r.date)}${r.time ? ' ' + r.time : ''}</td><td><span class="badge b-${r.type}">${EV_TYPES[r.type]}</span> ${esc(r.title)}${r.location ? `<div class="small muted">${esc(r.location)}</div>` : ''}</td>
+        <td><select name="c_${i}" style="max-width:220px;min-height:30px;font-size:13px">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === r.caseId ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td></tr>`;
+      const upd = ({ cur, ch }, i) => `<tr><td><input type="checkbox" name="u_${i}" checked></td><td style="white-space:nowrap">${dlabel(cur.date)}${cur.time ? ' ' + cur.time : ''}</td><td>${esc(cur.title)}<div class="small" style="color:var(--accent-2)">${Object.entries(ch).map(([k, v]) => `${{ date: '日期', time: '時間', endTime: '結束', title: '標題', location: '地點', notes: '筆記', done: '已取消' }[k]}${k === 'done' ? '' : '→' + esc(k === 'date' ? dlabel(v) : String(v).slice(0, 30) || '（清除）')}`).join('　')}</div></td><td class="small muted">${esc(caseName(cur.caseId))}</td></tr>`;
+      $('#impPv', form).innerHTML = `<div class="row" style="margin-bottom:8px"><span class="badge b-ok">新增 ${plan.add.length}</span><span class="badge b-hearing">更新 ${plan.upd.length}</span><span class="badge">未變動 ${plan.same}</span>${plan.skip ? `<span class="badge">略過 ${plan.skip}</span>` : ''}
+        ${plan.add.length ? '<span class="sp"></span><button type="button" class="btn sm" data-x="none">新增項目全不選</button>' : ''}</div>
+        ${plan.upd.length ? `<div class="group-h">更新（在行事曆中被移動或修改的事件）</div><div class="scroll-x"><table class="tbl"><tbody>${plan.upd.map(upd).join('')}</tbody></table></div>` : ''}
+        ${plan.add.length ? `<div class="group-h">新增</div><div class="scroll-x" style="max-height:44vh;overflow-y:auto"><table class="tbl"><tbody>${plan.add.slice(0, 400).map(row).join('')}</tbody></table></div>${plan.add.length > 400 ? `<div class="small muted">僅列出前 400 筆，請縮小範圍。</div>` : ''}` : ''}
+        ${!plan.add.length && !plan.upd.length ? '<div class="empty">沒有需要新增或更新的事件</div>' : ''}
+        <p class="small muted">略過：已在本 App 刪除的事件、行事曆中已取消的事件、無法辨識日期者。重複事件（每週會議等）會展開為各次日期。</p>`;
+      const none = $('[data-x=none]', form); if (none) none.onclick = () => $$('input[name^="a_"]', form).forEach((c) => { c.checked = false; });
+      if (plan.add.length > 400) plan.add.length = 400;
+    };
+    ['range', 'type', 'match'].forEach((n) => form[n].addEventListener('change', draw));
+    draw();
+  }
+  async function importICSFile(file) {
+    try {
+      const evs = parseICS(await file.text());
+      if (!evs.length) { toast('檔案中沒有行事曆事件'); return; }
+      importDialog(evs, file.name);
+    } catch (e) { toast('無法讀取：' + e.message); }
+  }
+  const icsImportBtn = (label = '從行事曆匯入') => `<label class="btn">${label}<input type="file" accept=".ics,text/calendar" data-act="icsImport" hidden></label>`;
+
   function download(name, content, type) {
     const blob = new Blob([content], { type: type + ';charset=utf-8' });
     const a = document.createElement('a');
@@ -1454,7 +1695,7 @@
     const t = today();
     const sel = isDate(q.get('d')) ? q.get('d') : t;
     const ym = q.get('m') || sel.slice(0, 7);
-    setTitle('行事曆', `<button class="btn" data-act="icsAll">匯出到 Apple 行事曆</button><button class="btn primary" data-act="newEv" data-date="${sel}">＋ 新增</button>`);
+    setTitle('行事曆', `${icsImportBtn()}<button class="btn" data-act="icsAll">匯出到行事曆</button><button class="btn primary" data-act="newEv" data-date="${sel}">＋ 新增</button>`);
     const first = ym + '-01';
     const gridStart = addDays(first, -dow(first));
     const H = holidayMap(), W = workdaySet();
@@ -1543,7 +1784,7 @@
         在 iPad 與 Mac 之間搬移資料：在一台「匯出備份」存到 iCloud Drive，另一台「匯入（合併）」，會依每筆資料的最後修改時間合併。</p>
         <div class="row"><button class="btn primary" data-act="backup">匯出備份</button>
         <label class="btn">匯入（合併）<input type="file" accept=".json,application/json" data-act="restore" hidden></label>
-        <button class="btn" data-act="icsAll">匯出全部期日 .ics</button></div>
+        <button class="btn" data-act="icsAll">匯出期日到行事曆</button>${icsImportBtn()}</div>
         <div class="row" style="margin-top:12px"><button class="btn" data-act="sample">載入範例資料</button><button class="btn danger" data-act="wipe">清除全部資料</button></div>
         <p class="small muted">儲存方式：${Store.mode === 'idb' ? 'IndexedDB' : Store.mode === 'ls' ? 'localStorage' : '僅記憶體（無法保存！）'}</p></div>
       <div class="card"><h2>國定假日・休息日</h2><p class="small muted" style="margin-top:0">期限計算與行事曆使用。每行一筆：<code>YYYY-MM-DD 名稱</code>。星期六、日自動視為休息日。颱風停班可自行加入。已預載 2026 年（請依人事行政總處公告核對）。</p>
@@ -1554,7 +1795,7 @@
       <div class="card"><h2>安裝到 iPad／Mac</h2><div class="small" style="line-height:1.8">
         <b>iPad</b>：用 Safari 開啟本頁 → 分享 → 加入主畫面。之後從主畫面開啟為全螢幕 App，可離線使用。<br>
         <b>Mac</b>：Safari（macOS Sonoma 以上）→ 檔案 → 加入 Dock；或 Chrome → 網址列右側「安裝」。<br>
-        <b>行事曆提醒</b>：按「匯出到 Apple 行事曆」，期日會連同提醒加入 iPad／Mac 的「行事曆」並經 iCloud 同步。<br>
+        <b>行事曆雙向同步</b>：「匯出到行事曆」把期日連同提醒加入 Apple 行事曆／Google 日曆；在行事曆中移動過的事件，或個人行程，可從行事曆匯出 .ics 後按「從行事曆匯入」帶回本 App（Mac 行事曆：檔案 → 匯出；Google 日曆：設定 → 匯入與匯出 → 匯出）。<br>
         <b>快速鍵（Mac）</b>：⌘K 搜尋、⌘S 儲存書狀、⌘P 列印書狀。</div></div>
     </div>`;
   }
@@ -1722,7 +1963,7 @@
     toggleEv: (el) => { const e = DB.get('event', el.dataset.id); if (e) { e.done = !e.done; DB.put('event', e); render(); } },
     openRet: (el) => { location.hash = '#/retainer/' + el.dataset.id; },
     caseIcs: (el) => { const c = DB.get('case', el.dataset.id); exportICS(DB.all('event').filter((e) => e.caseId === c.id), c.title); },
-    icsAll: () => exportICS(allEvents(), '律師案件簿'),
+    icsAll: () => exportDialog(),
     calcFor: (el) => { calcState.caseId = el.dataset.id; location.hash = '#/calc'; },
     calcAdd: () => {
       const r = RULES.find((x) => x.k === calcState.rule); const res = computeDeadline(calcState);
@@ -1803,6 +2044,7 @@
     if (a === 'timeMonth' && el.value) { const q = route().q; q.set('m', el.value); location.hash = '#/time?' + q.toString(); }
     if (a === 'timeWho') { const q = route().q; q.set('who', el.value); location.hash = '#/time?' + q.toString(); }
     if (a === 'restore' && el.files[0]) { restore(el.files[0]); el.value = ''; }
+    if (a === 'icsImport' && el.files[0]) { importICSFile(el.files[0]); el.value = ''; }
     if (a === 'certSeal' && el.files[0]) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; setSeal(el.files[0]); el.value = ''; }
   });
   document.addEventListener('submit', (e) => {
