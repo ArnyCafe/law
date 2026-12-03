@@ -1,4 +1,5 @@
-/* 勞基法法典 — app.js
+/* 法典 App（勞基法法典／民法法典共用）— app.js
+ * 法規內容與各法典的名稱、文字設定來自資料檔（window.LSA_DATA，含選填的 app 設定）。
  * 純前端、無相依套件。所有使用者資料（註記、螢光、手寫、書籤、自訂判決函釋）
  * 存在本機 IndexedDB（失敗時退回 localStorage），可於「設定」匯出 / 匯入備份。
  */
@@ -6,6 +7,18 @@
   'use strict';
 
   const D = window.LSA_DATA;
+  // 各法典的設定（未提供時為勞基法法典的預設值）
+  const CFG = Object.assign({
+    id: 'lsa-codex', title: '勞基法法典', law: '勞動基準法',
+    actRe: '本法|勞動基準法', selfRe: '本(?:細則|規則|辦法|準則|標準|基準|規程)',
+    regsTab: '相關命令', regsBadge: '命令', regsKind: '法規命令', regsDesc: '勞動基準法授權訂定之附屬法規',
+    regsRefNote: '勞基法授權訂定之附屬法規',
+    regsNote: '法規命令條文取自法務部全國法規資料庫「勞動基準法」附屬法規（不含已廢止者），實際適用請以主管機關公告為準。條文中「本法第○條」可點選前往勞基法條文。',
+    disclaimer: '條文、歷次修正條文與大法官解釋取自法務部全國法規資料庫；判決要旨係摘錄自司法院裁判書系統中法院引用之文字，函釋則為法院判決中引用之主管機關函號與內容摘錄，僅供學習參考，實際引用請以原文為準。個人註記僅儲存在本裝置，請定期於「設定」匯出備份。',
+    casePlaceholder: '例：最高法院 110 年度台上字第 123 號判決、勞動部 ○○ 函',
+    tocOpenDepth: 9,
+    voids: { 49: { badge: '第1項經釋字807失效', text: '司法院釋字第807號解釋（110.08.20）：本條第1項規定違反憲法第7條保障性別平等之意旨，應自解釋公布之日起失其效力。' } },
+  }, D.app || {});
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,11 +29,11 @@
    * storage: IndexedDB key/value with in-memory cache
    * ------------------------------------------------------------------ */
   const Store = {
-    cache: new Map(), db: null, mode: 'memory', LS: 'lsa-codex:',
+    cache: new Map(), db: null, mode: 'memory', LS: CFG.id + ':',
     async init() {
       try {
         this.db = await new Promise((res, rej) => {
-          const r = indexedDB.open('lsa-codex', 1);
+          const r = indexedDB.open(CFG.id, 1);
           r.onupgradeneeded = () => r.result.createObjectStore('kv');
           r.onsuccess = () => res(r.result);
           r.onerror = () => rej(r.error);
@@ -92,8 +105,34 @@
     if (isReg(no)) return `${(REG.get(no.split('_')[0]) || {}).short || ''} ${shortLabel(no.split('_')[1])}`;
     return no.includes('-') ? `${no.split('-')[0]}之${no.split('-')[1]}` : no;
   };
-  const chName = (ch) => (ch || '').replace(/\s+/g, ' ').replace(/^第 (.+?) 章/, (m, x) => `第${x.replace(/ /g, '')}章`);
+  const chName = (ch) => {
+    const t = String(ch || '').replace(/\s+/g, ' ').trim();
+    const m = t.match(/^第 ?([〇零一二三四五六七八九十百 ]+?) ?(編|章|節|款|目)(之[一二三四五六七八九十]+)? ?(.*)$/);
+    return m ? `第${m[1].replace(/ /g, '')}${m[2]}${m[3] || ''} ${m[4]}`.trim() : t;
+  };
+  // 編章節款目：D.heads = [{t, lv}]，條文 ch 為其索引；舊格式 D.chapters（單層字串）亦可
+  const HEADS = (D.heads || (D.chapters || []).map((t) => ({ t, lv: 1 }))).map((x, i) => ({ ...x, i }));
+  HEADS.forEach((hd, i) => { let p = i - 1; while (p >= 0 && HEADS[p].lv >= hd.lv) p--; hd.p = p; });
+  const HEAD_OF = new Map(HEADS.map((hd, i) => [hd.t, i]));
+  const headIdx = (a) => (typeof a.ch === 'number' ? a.ch : HEAD_OF.has(a.ch) ? HEAD_OF.get(a.ch) : -1);
+  const headPath = (i) => { const out = []; while (i >= 0 && HEADS[i]) { out.unshift(i); i = HEADS[i].p; } return out; };
+  const headKey = (i) => headPath(i).map((j) => HEADS[j].t).join('/');
+  // 標題列：從前一條所在位置到本條所在位置之間新出現的編章節款
+  const headsBetween = (prev, cur, withId) => {
+    const pp = new Set(headPath(prev));
+    return headPath(cur).filter((i) => !pp.has(i)).map((i) => `<div class="chapter-title lv-${HEADS[i].lv}"${withId ? ` id="h-${i}"` : ''}>${esc(chName(HEADS[i].t))}</div>`);
+  };
+  const artPlace = (no) => {
+    const a = ART.get(no);
+    if (!a) return '';
+    if (isReg(no)) return chName(a.ch);
+    return headPath(headIdx(a)).slice(-2).map((i) => chName(HEADS[i].t)).join(' › ');
+  };
   const rocDate = (d) => `${+d.slice(0, 4) - 1911}.${d.slice(4, 6)}.${d.slice(6, 8)}`;
+  const rocLong = (d) => `${+d.slice(0, 4) - 1911} 年 ${+d.slice(4, 6)} 月 ${+d.slice(6, 8)} 日`;
+  const isEnact = (am) => !!am && (am.enact || am === D.amendments[0]);
+  const isEnactDate = (date) => D.amendments.some((am) => am.date === date && isEnact(am));
+  const enactDate = (no) => (ART.get(no) || {}).e || D.amendments[0].date;
   const artText = (a) => a.lines.map((l) => l.t).join('\n');
   const sortNos = (arr) => [...new Set(arr)].sort((a, b) => (ORDER.get(a) ?? 999) - (ORDER.get(b) ?? 999));
 
@@ -107,21 +146,25 @@
   function versionsOf(no) {
     const list = ART_CHANGES.get(no) || [];
     const cur = ART.get(no);
-    if (!list.length) return [{ date: D.amendments[0].date, lines: cur ? cur.lines : [], kind: '制定' }];
+    if (!list.length) return [{ date: enactDate(no), lines: cur ? cur.lines : [], kind: '制定' }];
     const out = [];
-    if (list[0].c.type !== 'add') out.push({ date: D.amendments[0].date, lines: list[0].c.old, kind: '制定' });
+    if (list[0].c.type !== 'add') out.push({ date: enactDate(no), lines: list[0].c.old, kind: '制定' });
     list.forEach(({ am, c }) => out.push({ date: am.date, lines: c.new, kind: c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正' }));
     return out;
   }
 
   // cases: built-in (curated) + 大法官解釋 + user
   const BUILTIN_CASES = [
-    ...D.interps.map((j) => ({ id: j.id, type: 'J', title: j.title, date: j.date, topic: j.issue, summary: j.holding, arts: j.arts, url: j.url, src: '全國法規資料庫' })),
+    ...(D.interps || []).map((j) => ({ id: j.id, type: 'J', title: j.title, date: j.date, topic: j.issue, summary: j.holding, arts: j.arts, url: j.url, src: '全國法規資料庫' })),
     ...(D.cases || []),
   ];
-  const TYPE_NAME = { J: '大法官解釋', S: '判決', A: '函釋', O: '其他' };
+  const TYPE_NAME = { J: '大法官解釋', K: '憲法法庭判決', P: '判例', S: '判決', A: '函釋', O: '其他' };
+  const TYPE_BADGE = { J: '釋', K: '憲判', P: '判例', S: '判', A: '函', O: '其他' };
+  const TYPE_ORDER = ['J', 'K', 'P', 'S', 'A', 'O'];
+  const CASE_IDX = new Map();
+  BUILTIN_CASES.forEach((c) => (c.arts || []).forEach((no) => { if (!CASE_IDX.has(no)) CASE_IDX.set(no, []); CASE_IDX.get(no).push(c); }));
   function allCases() { return [...BUILTIN_CASES, ...Store.get('ucases', [])]; }
-  function casesFor(no) { return allCases().filter((c) => (c.arts || []).includes(no)); }
+  function casesFor(no) { return [...(CASE_IDX.get(no) || []), ...Store.get('ucases', []).filter((c) => (c.arts || []).includes(no))]; }
 
   /* ------------------------------------------------------------------ *
    * settings
@@ -144,14 +187,17 @@
   function cn2n(s) {
     let n = 0, cur = 0;
     for (const ch of s) {
-      if (ch === '百') { n += (cur || 1) * 100; cur = 0; }
+      if (ch === '千') { n += (cur || 1) * 1000; cur = 0; }
+      else if (ch === '百') { n += (cur || 1) * 100; cur = 0; }
       else if (ch === '十') { n += (cur || 1) * 10; cur = 0; }
       else cur = CN_D[ch] ?? 0;
     }
     return n + cur;
   }
-  const XREF_RE = /第([〇一二三四五六七八九十百]+)條(?:之([一二三四五六七八九十]+))?/g;
-  const REG_SELF = /本(?:細則|規則|辦法|準則|標準|基準|規程)/g;
+  const XREF_RE = /第([〇零一二三四五六七八九十百千]+)條(?:之([一二三四五六七八九十]+))?/g;
+  const REG_SELF = new RegExp(CFG.selfRe, 'g');
+  const ACT_RE = new RegExp(CFG.actRe, 'g');
+  const ACT_END = new RegExp(`(?:${CFG.actRe})$|^本`);
   function rawRefs(text, selfNo) {
     const out = [];
     const reg = selfNo && isReg(selfNo) ? selfNo.split('_')[0] : null;
@@ -160,10 +206,12 @@
       // law designations in this text: 本法／勞動基準法 → the Act; 本細則… → this regulation; other law + 第 → elsewhere
       markers = [];
       const add = (re, kind) => { let m; re.lastIndex = 0; while ((m = re.exec(text))) markers.push({ i: m.index, kind }); };
-      add(/本法|勞動基準法/g, 'act');
+      add(ACT_RE, 'act');
       add(REG_SELF, 'self');
       add(/(?:[一-鿿]{2,14}?(?:條例|法|規則|細則|辦法|標準|準則|規程|基準))(?=第)/g, 'other');
-      markers = markers.filter((mk) => !(mk.kind === 'other' && /本法$|勞動基準法$|^本/.test(text.slice(mk.i, text.indexOf('第', mk.i)))));
+      markers = markers.filter((mk) => !(mk.kind === 'other' && ACT_END.test(text.slice(mk.i, text.indexOf('第', mk.i)))));
+      // 同一位置同時是「本法」與「本細則」之類時，以較長（較特定）者為準
+      markers = markers.filter((mk) => !(mk.kind === 'act' && markers.some((x) => x !== mk && x.kind === 'self' && x.i === mk.i)));
       markers.sort((a, b) => a.i - b.i);
     }
     let m;
@@ -340,14 +388,14 @@
       b.push(`<span class="badge clickable ${isNew && ch.length === 1 ? 'b-new' : 'b-amend'}" data-tab="hist">${isNew && ch.length === 1 ? '增訂' : '修正'} ${last.am.roc}</span>`);
     }
     const cs = casesFor(a.no);
-    const nJ = cs.filter((c) => c.type === 'J').length, nS = cs.filter((c) => c.type === 'S').length, nA = cs.filter((c) => c.type === 'A').length, nO = cs.filter((c) => c.type === 'O').length;
-    if (nJ) b.push(`<span class="badge b-j clickable" data-tab="cases" data-f="J">釋 ${nJ}</span>`);
-    if (nS) b.push(`<span class="badge clickable" data-tab="cases" data-f="S">判 ${nS}</span>`);
-    if (nA) b.push(`<span class="badge clickable" data-tab="cases" data-f="A">函 ${nA}</span>`);
-    if (nO) b.push(`<span class="badge clickable" data-tab="cases" data-f="O">其他 ${nO}</span>`);
+    TYPE_ORDER.forEach((t) => {
+      const n = cs.filter((c) => c.type === t).length;
+      if (n) b.push(`<span class="badge clickable${t === 'J' || t === 'K' ? ' b-j' : ''}" data-tab="cases" data-f="${t}">${TYPE_BADGE[t]} ${n}</span>`);
+    });
     const rr = REG_REFS.get(a.no);
-    if (rr && rr.length) b.push(`<span class="badge b-reg clickable" data-tab="regs">命令 ${rr.length}</span>`);
-    if (a.no === '49') b.push(`<span class="badge b-warn">第1項經釋字807失效</span>`);
+    if (rr && rr.length) b.push(`<span class="badge b-reg clickable" data-tab="regs">${esc(CFG.regsBadge)} ${rr.length}</span>`);
+    const vd = !isReg(a.no) && CFG.voids[a.no];
+    if (vd && vd.badge) b.push(`<span class="badge b-warn">${esc(vd.badge)}</span>`);
     return b.join('');
   }
 
@@ -364,9 +412,8 @@
       </div>
       <div class="art-body" data-no="${a.no}">${articleBodyHTML(a, opts.hit)}</div>
     </article>`);
-    if (a.no === '49') {
-      el.querySelector('.art-body').append(h(`<div class="void-note">司法院釋字第807號解釋（110.08.20）：本條第1項規定違反憲法第7條保障性別平等之意旨，應自解釋公布之日起失其效力。</div>`));
-    }
+    const vd = !isReg(a.no) && CFG.voids[a.no];
+    if (vd && vd.text) el.querySelector('.art-body').append(h(`<div class="void-note">${esc(vd.text)}</div>`));
     appendPreviews(el, a.no);
     Doodle.observe(el.querySelector('.art-body'));
     if (openDetail.has(a.no)) el.append(renderDetail(a.no, openDetail.get(a.no)));
@@ -411,7 +458,7 @@
   /* ------------------------------------------------------------------ *
    * detail panel (tabs)
    * ------------------------------------------------------------------ */
-  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['regs', '相關命令'], ['hist', '沿革對照']];
+  const TABS = [['note', '註記'], ['ink', '手寫'], ['cases', '判解函釋'], ['regs', CFG.regsTab], ['hist', '沿革對照']];
   const tabsFor = (no) => TABS.filter(([k]) => (k === 'hist' ? !isReg(no) : k === 'regs' ? !isReg(no) && (REG_REFS.get(no) || []).length > 0 : true));
 
   function renderDetail(no, tab = 'note', filter) {
@@ -478,10 +525,10 @@
 
   function panelRegRefs(panel, no) {
     const list = REG_REFS.get(no) || [];
-    panel.append(h(`<p class="muted" style="margin-top:0">引用${label(no)}的法規命令條文（勞基法授權訂定之附屬法規）</p>`));
+    panel.append(h(`<p class="muted" style="margin-top:0">引用${label(no)}的${esc(CFG.regsKind)}條文（${esc(CFG.regsRefNote)}）</p>`));
     list.forEach((k) => {
       const a = ART.get(k);
-      const card = h(`<div class="case"><div class="case-h"><span class="case-type t-R">法規命令</span><span class="case-title">${esc(label(k))}</span><button class="btn small" data-go="${k}" style="margin-left:auto">前往</button></div><div class="art-body reg-ref">${linesHTML(a.lines)}</div></div>`);
+      const card = h(`<div class="case"><div class="case-h"><span class="case-type t-R">${esc(CFG.regsKind)}</span><span class="case-title">${esc(label(k))}</span><button class="btn small" data-go="${k}" style="margin-left:auto">前往</button></div><div class="art-body reg-ref">${linesHTML(a.lines)}</div></div>`);
       panel.append(card);
     });
   }
@@ -498,6 +545,7 @@
         <span class="case-type t-${c.type}">${TYPE_NAME[c.type] || '其他'}</span>
         <span class="case-title">${esc(c.title)}</span>
         <span class="case-date">${esc(c.date || '')}</span>
+        ${c.flag ? `<span class="badge b-warn" title="全國法規資料庫標示">${esc(c.flag === '廢' ? '廢（不再援用）' : c.flag)}</span>` : ''}
         ${mine ? '<span class="mine">● 自訂</span>' : ''}
       </div>
       ${c.topic ? `<div class="case-topic">${esc(c.topic)}</div>` : ''}
@@ -517,7 +565,7 @@
 
   function panelCases(panel, no, filter) {
     const list = casesFor(no);
-    const types = ['J', 'S', 'A', 'O'].filter((t) => list.some((c) => c.type === t));
+    const types = TYPE_ORDER.filter((t) => list.some((c) => c.type === t));
     let f = filter && types.includes(filter) ? filter : 'all';
     const chips = h(`<div class="chips"></div>`);
     const box = h(`<div></div>`);
@@ -526,7 +574,7 @@
         .map(([k, t]) => `<button class="chip ${k === f ? 'on' : ''}" data-f="${k}">${t}</button>`).join('');
       box.innerHTML = '';
       const shown = list.filter((c) => f === 'all' || c.type === f).sort(caseSort);
-      shown.forEach((c) => box.append(caseCard(c, { clamp: (c.summary || '').length > 260 })));
+      pagedAppend(box, shown, (c) => caseCard(c, { clamp: (c.summary || '').length > 260 }), 40);
       if (!shown.length) box.append(h(`<p class="muted">本條尚無收錄的判決、函釋或解釋。你可以按「新增」加入自己整理的資料。</p>`));
     };
     chips.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { f = b.dataset.f; draw(); } });
@@ -537,8 +585,21 @@
   }
 
   function caseSort(a, b) {
-    const o = { J: 0, S: 1, A: 2, O: 3 };
-    return (o[a.type] - o[b.type]) || String(b.date || '').localeCompare(String(a.date || ''), 'zh-Hant');
+    const o = (c) => { const i = TYPE_ORDER.indexOf(c.type); return i < 0 ? 99 : i; };
+    return (o(a) - o(b)) || (a.d && b.d ? b.d - a.d : String(b.date || '').localeCompare(String(a.date || ''), 'zh-Hant'));
+  }
+  // 大量清單分批顯示，避免一次建立數千個節點
+  function pagedAppend(box, items, make, step = 60) {
+    let i = 0;
+    const more = h(`<button class="btn" style="display:block;margin:10px auto"></button>`);
+    const next = () => {
+      more.remove();
+      items.slice(i, i + step).forEach((x) => box.append(make(x)));
+      i += step;
+      if (i < items.length) { more.textContent = `顯示更多（尚有 ${items.length - i} 則）`; box.append(more); }
+    };
+    more.onclick = next;
+    next();
   }
 
   /* ------------------------------------------------------------------ *
@@ -562,6 +623,7 @@
       const vs = versionsOf(a.no).filter((v) => v.date <= date);
       if (!vs.length) return;
       const v = vs[vs.length - 1];
+      if (v.kind === '刪除' && !v.lines.length) return;
       out.push({ no: a.no, ch: a.ch, lines: v.lines, date: v.date, kind: v.kind });
     });
     return out;
@@ -572,7 +634,7 @@
     const built = (D.reasons || {})[k];
     const mine = Store.get('reason:' + k);
     const el = h(`<div class="reason">
-      <div class="reason-h"><b>${date === D.amendments[0].date ? '立法理由' : '修正理由'}</b><span class="muted">${rocDate(date)}・${label(no)}</span>
+      <div class="reason-h"><b>${isEnactDate(date) ? '立法理由' : '修正理由'}</b><span class="muted">${rocDate(date)}・${label(no)}</span>
         <button class="btn small" data-act="edit-reason">${mine ? '編輯我的理由註記' : '＋ 自行補充'}</button></div>
       ${built ? `<div class="reason-t">${esc(built.text)}</div>${/^照.*(?:修正動議|審查會|協商).*通過/.test(built.text) ? '<div class="muted">說明：此條於院會依修正動議或協商條文通過，立法院紀錄未另附說明；可參考同次修法其他條文或委員會審查報告。</div>' : ''}<div class="muted">資料來源：${esc(built.src || '立法院')}</div>` : ''}
       ${mine ? `<div class="reason-t mine">${esc(mine.text)}</div>${mine.src ? `<div class="muted">出處：${esc(mine.src)}</div>` : ''}` : ''}
@@ -604,7 +666,7 @@
   function panelHist(panel, no) {
     const vs = versionsOf(no);
     if (vs.length === 1) {
-      const since = vs[0].kind === '增訂' ? `於民國 ${rocDate(vs[0].date)} 增訂` : '自民國 73 年 7 月 30 日制定公布';
+      const since = vs[0].kind === '增訂' ? `於民國 ${rocDate(vs[0].date)} 增訂` : `自民國 ${rocLong(vs[0].date)}制定公布`;
       panel.append(h(`<p class="muted">${label(no)}${since}以來未曾修正。</p>`), reasonBlock(vs[0].date, no));
       return;
     }
@@ -1293,16 +1355,17 @@
   function renderLaw() {
     const v = $('#view-law');
     v.innerHTML = '';
-    v.append(h(`<div class="law-head"><h1>勞動基準法</h1>
+    v.append(h(`<div class="law-head"><h1>${esc(CFG.law)}</h1>
       <div class="meta">現行法　民國 ${D.meta.modifiedRoc.replace(/\./g, ' 年 ').replace(/ 年 (\d+)$/, ' 月 $1 日')}修正公布｜全 ${ARTS.length} 條｜資料來源：<a href="${D.meta.source}" target="_blank" rel="noopener">全國法規資料庫</a></div></div>`));
-    let ch = null;
+    let prev = -2;
     const frag = document.createDocumentFragment();
     ARTS.forEach((a) => {
-      if (a.ch !== ch) { ch = a.ch; frag.append(h(`<div class="chapter-title" id="ch-${esc(ch)}">${esc(chName(ch))}</div>`)); }
+      const hi = headIdx(a);
+      if (hi !== prev) { headsBetween(prev, hi, true).forEach((x) => frag.append(h(x))); prev = hi; }
       frag.append(renderArticle(a));
     });
     v.append(frag);
-    v.append(h(`<div class="disclaimer">條文、歷次修正條文與大法官解釋取自法務部全國法規資料庫；判決要旨係摘錄自司法院裁判書系統中法院引用之文字，函釋則為法院判決中引用之主管機關函號與內容摘錄，僅供學習參考，實際引用請以原文為準。個人註記僅儲存在本裝置，請定期於「設定」匯出備份。</div>`));
+    v.append(h(`<div class="disclaimer">${esc(CFG.disclaimer)}</div>`));
     observeArticles();
   }
 
@@ -1316,7 +1379,7 @@
     curReg = pcode; v.dataset.done = 1;
     Store.set('lastReg', pcode);
     const r = REG.get(pcode);
-    v.innerHTML = `<div class="page-h"><h2>法規命令</h2><span class="muted">勞動基準法授權訂定之附屬法規 ${REGS.length} 種</span></div>
+    v.innerHTML = `<div class="page-h"><h2>${esc(CFG.regsKind)}</h2><span class="muted">${esc(CFG.regsDesc)} ${REGS.length} 種</span></div>
       <div class="reg-pick"><label for="regSel" class="muted">選擇法規</label>
         <select id="regSel">${REGS.map((x) => `<option value="${x.pcode}" ${x.pcode === pcode ? 'selected' : ''}>${esc(x.name)}（${x.articles.length} 條）</option>`).join('')}</select></div>
       <div class="law-head"><h1 class="reg-title">${esc(r.name)}</h1>
@@ -1329,17 +1392,24 @@
       frag.append(renderArticle(a));
     });
     v.append(frag);
-    v.append(h(`<div class="disclaimer">法規命令條文取自法務部全國法規資料庫「勞動基準法」附屬法規（不含已廢止者），實際適用請以主管機關公告為準。條文中「本法第○條」可點選前往勞基法條文。</div>`));
+    v.append(h(`<div class="disclaimer">${esc(CFG.regsNote)}</div>`));
     if (Doodle.on) Doodle.refreshVisible();
   }
 
   function renderToc() {
     const toc = $('#toc');
-    const groups = [];
-    ARTS.forEach((a) => { if (!groups.length || groups[groups.length - 1].ch !== a.ch) groups.push({ ch: a.ch, arts: [] }); groups[groups.length - 1].arts.push(a); });
-    const openSet = new Set(Store.get('tocOpen', groups.map((g) => g.ch)));
-    toc.innerHTML = groups.map((g) => `<details ${openSet.has(g.ch) ? 'open' : ''} data-ch="${esc(g.ch)}"><summary><span>${esc(chName(g.ch))}</span><span class="cnt">${g.arts.length} 條</span></summary>
-      <div class="arts ${S.tocList ? 'list' : ''}">${g.arts.map((a) => `<button data-go="${a.no}" id="t-${a.no}" title="${esc(heading(a.no))}"></button>`).join('')}</div></details>`).join('');
+    // 依編章節款建立巢狀目錄
+    const nodes = new Map();
+    const node = (i) => { if (!nodes.has(i)) nodes.set(i, { i, arts: [], kids: [] }); return nodes.get(i); };
+    const root = node(-1);
+    HEADS.forEach((hd, i) => node(hd.p).kids.push(node(i)));
+    ARTS.forEach((a) => node(headIdx(a)).arts.push(a));
+    const count = (n) => (n.cnt = n.arts.length + n.kids.reduce((s, k) => s + count(k), 0));
+    count(root);
+    const openSet = new Set(Store.get('tocOpen', HEADS.filter((hd) => hd.lv <= CFG.tocOpenDepth).map((hd) => headKey(hd.i))));
+    const btns = (arts) => (arts.length ? `<div class="arts ${S.tocList ? 'list' : ''}">${arts.map((a) => `<button data-go="${a.no}" id="t-${a.no}" title="${esc(heading(a.no))}"></button>`).join('')}</div>` : '');
+    const draw = (n) => (n.cnt ? `<details ${openSet.has(headKey(n.i)) ? 'open' : ''} data-ch="${esc(headKey(n.i))}" class="lv-${HEADS[n.i].lv}"><summary><span>${esc(chName(HEADS[n.i].t))}</span><span class="cnt">${n.cnt} 條</span></summary>${btns(n.arts)}${n.kids.map(draw).join('')}</details>` : '');
+    toc.innerHTML = btns(root.arts) + root.kids.map(draw).join('');
     if (!toc.dataset.bound) { toc.dataset.bound = 1; toc.addEventListener('toggle', () => Store.set('tocOpen', $$('details[open]', toc).map((d) => d.dataset.ch)), true); }
     updateTocMarks();
   }
@@ -1384,6 +1454,13 @@
     target.scrollIntoView({ block: 'start', behavior: opts.smooth ? 'smooth' : 'auto' });
     target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
     if (opts.tab) setDetail(no, opts.tab, opts.filter);
+    // 目錄中展開該條所在的編章節款
+    const tb = document.getElementById('t-' + no);
+    if (tb) {
+      for (let d = tb.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+      $$('.toc .arts button.cur').forEach((b) => b.classList.remove('cur'));
+      tb.classList.add('cur');
+    }
     document.body.classList.remove('toc-open');
   }
 
@@ -1395,7 +1472,7 @@
     v.innerHTML = `<div class="page-h"><h2>修法沿革與新舊條文對照</h2><span class="muted">共 ${D.amendments.length} 次公布，點選展開對照表</span></div>
       <div class="asof">
         <b>歷史版本全文</b>
-        <select id="asofSel">${[...D.amendments].reverse().map((am, i) => `<option value="${am.date}">民國 ${am.roc} ${i === 0 ? '（現行）' : ''}${am.changes.length ? '修正' : '制定'}公布版</option>`).join('')}</select>
+        <select id="asofSel">${[...D.amendments].reverse().map((am, i) => `<option value="${am.date}">民國 ${am.roc} ${i === 0 ? '（現行）' : ''}${isEnact(am) ? '制定' : '修正'}公布版</option>`).join('')}</select>
         <button class="btn primary" id="asofGo">閱讀全文</button>
         <button class="btn" id="asofClose" hidden>收起</button>
       </div>
@@ -1407,10 +1484,11 @@
       const am = D.amendments.find((x) => x.date === date);
       const changed = new Set(am.changes.map((c) => c.no));
       const arts = lawAsOf(date);
-      let ch = null;
-      const parts = [`<div class="asof-head"><h3>勞動基準法（民國 ${am.roc} 公布版）</h3><div class="muted">全 ${arts.length} 條・本次${am.changes.length ? '修正／增訂之條文以框線標示' : '為制定公布全文'}・此為該次公布後之條文狀態</div></div>`];
+      let prev = -2;
+      const parts = [`<div class="asof-head"><h3>${esc(CFG.law)}（民國 ${am.roc} 公布版）</h3><div class="muted">全 ${arts.length} 條・本次${am.changes.length ? '修正／增訂之條文以框線標示' : isEnact(am) ? '為制定公布' : '未修正條文內容'}・此為該次公布後之條文狀態（編章節名稱依現行法）</div></div>`];
       arts.forEach((a) => {
-        if (a.ch !== ch) { ch = a.ch; parts.push(`<div class="chapter-title">${esc(chName(ch))}</div>`); }
+        const hi = headIdx(a);
+        if (hi !== prev) { parts.push(...headsBetween(prev, hi)); prev = hi; }
         parts.push(`<div class="art asof-art ${changed.has(a.no) ? 'asof-changed' : ''}"><div class="art-head"><span class="art-no">${label(a.no)}</span>${S.showHead && heading(a.no) ? `<span class="art-head-t static">（${esc(heading(a.no))}）</span>` : ''}<div class="badges"><span class="badge">${rocDate(a.date)} ${a.kind}</span>${changed.has(a.no) ? '<span class="badge b-amend">本次修正</span>' : ''}</div><div class="art-tools"><button class="btn small" data-go="${a.no}">現行條文</button></div></div><div class="art-body">${linesHTML(a.lines)}</div></div>`);
       });
       asOut.innerHTML = parts.join('');
@@ -1420,7 +1498,8 @@
     $('#asofClose', v).onclick = () => { asOut.innerHTML = ''; $('#asofClose', v).hidden = true; };
     [...D.amendments].reverse().forEach((am, idx) => {
       const arts = am.changes.map((c) => `${shortLabel(c.no)}${c.type === 'add' ? '（增）' : c.type === 'del' ? '（刪）' : ''}`).join('、');
-      const d = h(`<details class="amend" ${idx === 0 ? 'open' : ''}><summary><span class="a-date">${am.roc}</span><span class="a-arts">${am.changes.length ? '第 ' + arts + ' 條' : '制定公布全文 86 條'}</span></summary><div class="a-body"><div class="a-desc">${esc(am.desc)}</div></div></details>`);
+      const summary = am.changes.length ? '第 ' + arts + ' 條' : am.short || (am.desc.match(/制定公布[^；;]*/) || ['制定公布'])[0];
+      const d = h(`<details class="amend" ${idx === 0 ? 'open' : ''}><summary><span class="a-date">${am.roc}</span><span class="a-arts">${esc(summary)}</span></summary><div class="a-body"><div class="a-desc">${esc(am.desc)}</div></div></details>`);
       const body = d.querySelector('.a-body');
       const fill = () => {
         if (body.dataset.done) return;
@@ -1429,7 +1508,7 @@
           const t = h(`<div class="a-art"><span>${label(c.no)}${heading(c.no) ? `<span class="art-head-t static">（${esc(heading(c.no))}）</span>` : ''}</span><span class="badge ${c.type === 'add' ? 'b-new' : 'b-amend'}">${c.type === 'add' ? '增訂' : c.type === 'del' ? '刪除' : '修正'}</span><button class="btn small" data-go="${c.no}">看現行條文</button></div>`);
           body.append(t, compareTable(c.old, c.new, `修正條文（${am.roc}）`, c.type === 'add' ? '原條文（無）' : '修正前條文'), reasonBlock(am.date, c.no));
         });
-        if (!am.changes.length) body.append(h(`<p class="muted">民國 73 年 7 月 30 日制定公布全文 86 條，同年 8 月 1 日施行。</p>`));
+        if (!am.changes.length) body.append(h(`<p class="muted">${isEnact(am) ? `民國 ${rocLong(am.date)}制定公布。各條制定時之條文與立法理由，請見各條「沿革對照」，或在上方「歷史版本全文」選擇本次公布版閱讀。` : '本次公布未變更條文文字。'}</p>`));
       };
       if (idx === 0) fill();
       d.addEventListener('toggle', () => d.open && fill());
@@ -1442,9 +1521,10 @@
   function renderCasesView() {
     const v = $('#view-cases');
     const list = allCases();
-    v.innerHTML = `<div class="page-h"><h2>判解函釋</h2><span class="muted">大法官解釋 ${list.filter((c) => c.type === 'J').length}・判決 ${list.filter((c) => c.type === 'S').length}・函釋 ${list.filter((c) => c.type === 'A').length}${list.some((c) => c.type === 'O') ? '・其他 ' + list.filter((c) => c.type === 'O').length : ''}</span>
+    const present = TYPE_ORDER.filter((t) => list.some((c) => c.type === t) || ['J', 'S', 'A'].includes(t) && !D.app);
+    v.innerHTML = `<div class="page-h"><h2>判解函釋</h2><span class="muted">${present.map((t) => `${TYPE_NAME[t]} ${list.filter((c) => c.type === t).length}`).join('・')}</span>
       <button class="btn primary" style="margin-left:auto" data-act="add">＋ 新增</button></div>
-      <div class="chips">${[['all', '全部'], ['J', '大法官解釋'], ['S', '判決'], ['A', '函釋'], ['O', '其他'], ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+      <div class="chips">${[['all', '全部'], ...present.map((t) => [t, TYPE_NAME[t]]), ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
       <div class="field"><input type="search" placeholder="在判解函釋中搜尋（字號、要旨、條號）" value="${esc(cvQuery)}"></div>
       <div class="cv-list"></div>`;
     const box = $('.cv-list', v);
@@ -1454,7 +1534,7 @@
       const shown = list.filter((c) => (cvFilter === 'all' || c.type === cvFilter || (cvFilter === 'u' && c.id.startsWith('u'))) &&
         (!q || [c.title, c.summary, c.topic, c.date, ...(c.arts || []).map(label)].join(' ').includes(q)))
         .sort((a, b) => (ORDER.get((a.arts || [])[0]) ?? 999) - (ORDER.get((b.arts || [])[0]) ?? 999) || caseSort(a, b));
-      shown.forEach((c) => box.append(caseCard(c, { showArts: true, clamp: (c.summary || '').length > 220, hit: q })));
+      pagedAppend(box, shown, (c) => caseCard(c, { showArts: true, clamp: (c.summary || '').length > 220, hit: q }), 60);
       if (!shown.length) box.append(h(`<div class="empty">沒有符合的資料</div>`));
     };
     v.querySelector('.chips').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; cvFilter = b.dataset.f; $$('.chip', v).forEach((x) => x.classList.toggle('on', x === b)); draw(); };
@@ -1492,7 +1572,7 @@
     ucases.forEach((c) => v.append(caseCard(c, { showArts: true })));
   }
   function resultItem(no, html, raw) {
-    const el = h(`<div class="result" data-go="${no}"><div class="r-h">${label(no)}　${esc(chName(ART.get(no)?.ch))}</div><div class="r-t">${raw ? html : esc(html)}</div></div>`);
+    const el = h(`<div class="result" data-go="${no}"><div class="r-h">${label(no)}　${esc(artPlace(no))}</div><div class="r-t">${raw ? html : esc(html)}</div></div>`);
     return el;
   }
 
@@ -1536,7 +1616,7 @@
     const sec = (t) => v.appendChild(h(`<h3 style="margin:16px 0 8px;font-size:15px;color:var(--ink-2)">${t}</h3>`));
     if (ra.length) { sec('條文'); ra.forEach((r) => { const el = h(`<div class="result" data-go="${r.no}" data-hit="${esc(q)}"><div class="r-h">${label(r.no)}${r.n > 1 ? `（${r.n} 處）` : ''}</div><div class="r-t">${r.html}</div></div>`); v.append(el); }); }
     if (rn.length) { sec('我的註記'); rn.forEach((r) => v.append(h(`<div class="result" data-go="${r.no}" data-tab="note"><div class="r-h">${label(r.no)}・註記</div><div class="r-t">${r.html}</div></div>`))); }
-    if (rc.length) { sec('判解函釋'); rc.forEach((r) => v.append(h(`<div class="result" data-go="${(r.c.arts || [])[0] || ''}" data-tab="cases"><div class="r-h">${TYPE_NAME[r.c.type]}・${esc(r.c.title)}　${(r.c.arts || []).map(label).join('、')}</div><div class="r-t">${r.html}</div></div>`))); }
+    if (rc.length) { sec('判解函釋'); rc.slice(0, 300).forEach((r) => v.append(h(`<div class="result" data-go="${(r.c.arts || [])[0] || ''}" data-tab="cases"><div class="r-h">${TYPE_NAME[r.c.type]}・${esc(r.c.title)}　${(r.c.arts || []).map(label).join('、')}</div><div class="r-t">${r.html}</div></div>`))); }
     if (!ra.length && !rn.length && !rc.length && !no) v.append(h(`<div class="empty">找不到「${esc(q)}」</div>`));
   }
 
@@ -1560,8 +1640,8 @@
     const list = Store.get('ucases', []);
     const c = id ? list.find((x) => x.id === id) : { type: 'S', title: '', date: '', topic: '', summary: '', arts: no ? [no] : [], url: '' };
     const body = h(`<div>
-      <div class="field"><label>類型</label><select name="type">${['S', 'A', 'J', 'O'].map((t) => `<option value="${t}" ${c.type === t ? 'selected' : ''}>${TYPE_NAME[t]}</option>`).join('')}</select></div>
-      <div class="field"><label>字號 / 名稱</label><input name="title" placeholder="例：最高法院 110 年度台上字第 123 號判決、勞動部 ○○ 函" value="${esc(c.title)}"></div>
+      <div class="field"><label>類型</label><select name="type">${['S', 'A', 'J', 'K', 'P', 'O'].map((t) => `<option value="${t}" ${c.type === t ? 'selected' : ''}>${TYPE_NAME[t]}</option>`).join('')}</select></div>
+      <div class="field"><label>字號 / 名稱</label><input name="title" placeholder="${esc(CFG.casePlaceholder)}" value="${esc(c.title)}"></div>
       <div class="field"><label>日期</label><input name="date" placeholder="例：民國 110 年 5 月 12 日" value="${esc(c.date)}"></div>
       <div class="field"><label>爭點 / 主題</label><input name="topic" value="${esc(c.topic)}"></div>
       <div class="field"><label>要旨 / 內容</label><textarea name="summary">${esc(c.summary)}</textarea></div>
@@ -1621,7 +1701,7 @@
       <input type="file" accept="application/json,.json" hidden>
       <h4 style="margin:18px 0 6px">安裝到主畫面</h4>
       <p class="muted" style="margin-top:0">在 iPad Safari 點「分享」→「加入主畫面」，即可像 App 一樣全螢幕開啟並離線使用。</p>
-      <p class="muted">資料版本：現行條文 ${D.meta.modifiedRoc}・修正 ${D.amendments.length} 次・大法官解釋 ${D.interps.length} 則・判決 ${BUILTIN_CASES.filter((c) => c.type === 'S').length} 則・函釋 ${BUILTIN_CASES.filter((c) => c.type === 'A').length} 則</p>
+      <p class="muted">資料版本：現行條文 ${D.meta.modifiedRoc}・公布 ${D.amendments.length} 次・${TYPE_ORDER.filter((t) => BUILTIN_CASES.some((c) => c.type === t)).map((t) => `${TYPE_NAME[t]} ${BUILTIN_CASES.filter((c) => c.type === t).length} 則`).join('・')}</p>
     </div>`);
     body.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -1661,10 +1741,10 @@
   function exportData() {
     const data = {};
     Store.keys().forEach((k) => { data[k] = Store.get(k); });
-    const payload = { app: 'lsa-codex', version: 1, exported: new Date().toISOString(), data };
+    const payload = { app: CFG.id, version: 1, exported: new Date().toISOString(), data };
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const d = new Date();
-    const name = `勞基法法典備份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `${CFG.title}備份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
     const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
     const sandboxed = /claude|anthropic|usercontent/.test(location.hostname);
     if (sandboxed) showExportText(JSON.stringify(payload), name);
@@ -1685,7 +1765,7 @@
     r.onload = () => {
       try {
         const p = JSON.parse(r.result);
-        if (p.app !== 'lsa-codex' || !p.data) throw new Error('不是本 App 的備份檔');
+        if (p.app !== CFG.id || !p.data) throw new Error('不是本 App 的備份檔');
         const n = Object.keys(p.data).length;
         ask(`備份檔含 ${n} 筆資料（${(p.exported || '').slice(0, 10)}）。要如何匯入？`, '完全取代目前資料', '合併（同一條以備份為準）').then(async (r) => {
           if (r === null) return;

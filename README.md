@@ -23,6 +23,30 @@
 | 外觀 | 字級、黑體／明體、淺色／護眼／深色、項次標示（Ⅰ Ⅱ／① ②） |
 | 備份 | 「設定」→ 匯出備份（JSON，可存到「檔案」或 iCloud Drive）、匯入（取代或合併） |
 
+## 民法法典（`civil/`）
+
+同一套 App 也有民法版，網址為站台根目錄加 `/civil/`（例如 GitHub Pages 的 `…/civil/`），在 iPad 上一樣「加入主畫面」即可離線使用。註記、螢光、Pencil 塗鴉、手寫、書籤、備份等功能與勞基法法典相同，兩本法典的個人資料分開儲存。
+
+| 內容 | 說明 |
+| --- | --- |
+| 現行條文 | 民法全 1,439 條（115.08.17 修正，含已刪除條號），依編、章、節、款排列；目錄逐層展開；條文中「第○條」（含「第一千零三十條之一」）可點選跳轉 |
+| 修法沿革 | 18 年起分編制定，至今 38 次公布；以總統公布令所列條文判斷修正，全國法規資料庫歷年的標點、錯字校正不算修法（以校正後文字為準）；可閱讀任一公布日期之整部民法 |
+| 判解 | 全國法規資料庫各條「相關司法解釋」：大法官解釋、憲法法庭判決、最高法院判例要旨（標示「廢」者為不再援用） |
+| 施行法 | 民法總則、債編、物權編、親屬編、繼承編施行法；「民法總則第○條」等可點回民法，「本施行法第○條」指向同一施行法 |
+| 尚未施行 | 第 166-1 條（施行日期另定）、第 1223 條（115.08.17 修正，公布六個月後施行）於條文上標示；第 1052 條標示 112 年憲判字第 4 號 |
+
+重建資料：
+
+```bash
+python3 tools/civil/fetch_moj.py /tmp/civ          # 沿革、各版本、現行條文、施行法
+python3 tools/civil/fetch_rela.py /tmp/civ/ver/current.html /tmp/civ/rela   # 各條相關解釋與判例（約 4,300 頁，可續傳）
+python3 tools/civil/parse_civil.py /tmp/civ        # → civil/data/raw/*.json
+python3 tools/civil/build_civil.py                 # → civil/data/civil-data.js
+python3 tools/build_single.py civil                # → dist/民法法典.html、dist/民法法典-mac.zip
+```
+
+前端程式 `app.js`、`app.css` 兩本法典共用；各法典的名稱、條文引用規則、目錄展開層級等設定放在資料檔的 `app` 欄位（勞基法版未提供時使用預設值）。
+
 ## 在 Mac 上使用（離線單一檔）
 
 下載 `dist/勞基法法典-mac.zip`，解壓後雙擊「勞基法法典.html」即可，不需安裝、不需網路。註記存在該 Mac 的瀏覽器中，請固定從同一位置、同一瀏覽器開啟，並用「設定 → 匯出備份」搬移資料。詳見 `docs/使用說明.txt`。重新打包：`python3 tools/build_single.py`。
@@ -48,7 +72,9 @@
 ## 專案結構
 
 ```
-index.html, app.css, app.js   前端（無相依套件）
+index.html, app.css, app.js   前端（無相依套件，勞基法與民法共用 app.js / app.css）
+civil/                        民法法典（index.html、sw.js、manifest、icons、data/civil-data.js、data/raw/）
+tools/civil/                  民法資料抓取、解析、建置腳本
 sw.js, manifest.webmanifest   PWA 離線快取與安裝
 data/lsa-data.js              建置產生的資料檔（請勿手改）
 data/raw/                     官方原始資料（各版本條文、解釋、條號對應）

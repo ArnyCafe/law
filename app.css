@@ -406,3 +406,18 @@ body.doodling .art { box-shadow: 0 0 0 1.5px var(--accent-2), var(--shadow); }
 .t-R { background: var(--green-soft); color: var(--green); }
 .art-body.reg-ref { padding: 6px 0 0; font-size: calc(var(--fs) * .85); }
 @media (max-width: 900px) { .view-btn { padding: 7px 8px; font-size: 13px; } }
+
+/* ---------- 多層編章節款（民法等） ---------- */
+.toc details details { border-bottom: 0; border-top: 1px solid var(--line); }
+.toc details details > summary { padding-left: 24px; font-size: 14px; font-weight: 600; }
+.toc details details details > summary { padding-left: 34px; font-size: 13.5px; font-weight: 500; }
+.toc details details details details > summary { padding-left: 44px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.toc details.lv-1 > summary { font-size: 15.5px; }
+.toc details details .arts { padding-left: 22px; }
+.chapter-title.lv-1 { font-size: 21px; margin-top: 40px; border-bottom-width: 3px; }
+.chapter-title.lv-2 { font-size: 18px; }
+.chapter-title.lv-3 { font-size: 16.5px; border-bottom: 1px solid var(--accent); margin: 22px 0 10px; }
+.chapter-title.lv-4, .chapter-title.lv-5 { font-size: 15.5px; font-weight: 600; border-bottom: 1px dashed var(--line); color: var(--accent-2); margin: 18px 0 8px; }
+.lv-1 + .chapter-title, .lv-2 + .chapter-title, .lv-3 + .chapter-title { margin-top: 8px; }
+.t-K { background: var(--accent-soft); color: var(--accent); }
+.t-P { background: var(--amber-soft); color: var(--ink); }

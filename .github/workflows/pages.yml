@@ -1,4 +1,4 @@
-# Publish the static app (index.html, app.*, data/, icons/) to GitHub Pages.
+# Publish the static apps (勞基法法典 at /, 民法法典 at /civil/) to GitHub Pages.
 name: Deploy to GitHub Pages
 on:
   push:
@@ -25,6 +25,8 @@ jobs:
           cp -r index.html app.css app.js sw.js manifest.webmanifest .nojekyll icons _site/
           mkdir _site/data && cp data/lsa-data.js _site/data/
           cp -r dist _site/dist
+          mkdir -p _site/civil/data && cp civil/index.html civil/sw.js civil/manifest.webmanifest _site/civil/
+          cp -r civil/icons _site/civil/ && cp civil/data/civil-data.js _site/civil/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
