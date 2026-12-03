@@ -168,7 +168,7 @@
   const histFor = (no, law = LAW) => (law.histories || []).filter((x) => x.nos.includes(no));
 
   // cases: built-in (curated; 勞基法 only) + 大法官解釋 + user-added (each tagged with its law)
-  const TYPE_NAME = { J: '大法官解釋', S: '判決', A: '函釋', O: '其他' };
+  const TYPE_NAME = { J: '解釋', S: '判決', A: '函釋', O: '其他' };
   const caseLaw = (c) => c.law || DEFAULT_LAW;
   function allCases() { return [...BUILTIN_CASES, ...Store.get('ucases', []).filter((c) => caseLaw(c) === LAW.id)]; }
   function casesFor(no) { return allCases().filter((c) => (c.arts || []).includes(no)); }
@@ -1814,7 +1814,7 @@
     v.innerHTML = `<div class="page-h"><h2>${esc(LAW.short)}・判解函釋</h2><span class="muted">大法官解釋 ${list.filter((c) => c.type === 'J').length}・判決 ${list.filter((c) => c.type === 'S').length}・函釋 ${list.filter((c) => c.type === 'A').length}${list.some((c) => c.type === 'O') ? '・其他 ' + list.filter((c) => c.type === 'O').length : ''}</span>
       <button class="btn primary" style="margin-left:auto" data-act="add">＋ 新增</button></div>
       ${LAW.interps || (LAW.cases && LAW.cases.length) ? '' : `<p class="muted" style="margin-top:0">本法尚未內建判解資料。可按「新增」整理你讀到的大法官解釋／憲法法庭判決、最高法院判決或函釋，並標註相關條號；之後在該條的「判解函釋」分頁就看得到。</p>`}
-      <div class="chips">${[['all', '全部'], ['J', '大法官解釋'], ['S', '判決'], ['A', '函釋'], ['O', '其他'], ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+      <div class="chips">${[['all', '全部'], ['J', '解釋'], ['S', '判決'], ['A', '函釋'], ['O', '其他'], ['u', '我新增的']].map(([k, t]) => `<button class="chip ${k === cvFilter ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
       <div class="field"><input type="search" placeholder="在判解函釋中搜尋（字號、要旨、條號；空格分隔多個關鍵字）" value="${esc(cvQuery)}"></div>
       <div class="cv-list"></div>`;
     const box = $('.cv-list', v);
