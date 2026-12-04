@@ -389,6 +389,32 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
 .cardp .sim.wide { letter-spacing: .5em; }
 .cardp .sim-emb { position: absolute; border: 1.5px solid #e6dcc2; border-radius: 50%; pointer-events: none; }
+.notice.bad { background: var(--red-soft); color: var(--red); }
+.notice.bad b { display: block; }
+
+/* 契約 */
+.paper.contract .ct-parties { margin: 6pt 0 8pt; line-height: 1.9; }
+.paper.contract .ct-intro { text-indent: 2em; margin-bottom: 4pt; }
+.paper.contract .ct-art { font-weight: 700; margin-top: 6pt; }
+.paper.contract .ct-signs { margin-top: 18pt; display: grid; grid-template-columns: 1fr 1fr; gap: 10pt 18pt; }
+.paper.contract .ct-sign p { text-align: left; line-height: 1.9; }
+.paper.contract .date { margin-top: 18pt; }
+.ct-row { grid-template-columns: minmax(0,1fr) minmax(0,2fr) auto !important; }
+.ct-row input { min-width: 0; width: 100%; }
+/* 律師函（事務所信箋） */
+.paper.firmletter .lf-head { text-align: center; border-bottom: 2.5px double #000; padding-bottom: 5pt; margin-bottom: 12pt; }
+.paper.firmletter .lf-firm { font-size: 19pt; font-weight: 700; letter-spacing: .15em; }
+.paper.firmletter .lf-contact { font-size: 10pt; margin-top: 2pt; }
+.paper.firmletter h1 { letter-spacing: .4em; margin: 6pt 0 10pt; }
+.paper.firmletter table.lf-meta { font-size: 13pt; margin-bottom: 10pt; }
+.paper.firmletter table.lf-meta td { border: 0; padding: 1pt 4pt 1pt 0; }
+.paper.firmletter table.lf-meta td.k { width: 6em; white-space: nowrap; text-align: justify; text-align-last: justify; padding-right: 1em; }
+.paper.firmletter .lf-addr { font-size: 11pt; }
+.paper.firmletter .lf-sub { padding-left: 3em; text-indent: -3em; margin-top: 4pt; }
+.paper.firmletter .lf-body { padding-left: 1em; }
+.paper.firmletter .lf-sign { text-align: right; margin-top: 28pt; line-height: 2; }
+.paper.firmletter .lf-sign p { text-align: right; }
+.paper.firmletter .lf-seal { color: #888; font-size: 11pt; }
 
 </style>
 <div class="shell">
@@ -398,11 +424,13 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     <a class="nav" data-r="cal" href="#/cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>行事曆</span></a>
     <a class="nav" data-r="cases" href="#/cases"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3"/></svg><span>案件</span></a>
     <a class="nav" data-r="briefs" href="#/briefs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg><span>書狀</span></a>
-    <a class="nav" data-r="letters" href="#/letters"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>存證信函</span></a>
+    <a class="nav" data-r="letters" href="#/letters"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>存證信函・律師函</span></a>
+    <a class="nav" data-r="contracts" href="#/contracts"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>契約範本</span></a>
     <a class="nav" data-r="retainers" href="#/retainers"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span>法律顧問</span></a>
     <a class="nav" data-r="time" href="#/time"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/></svg><span>工時</span></a>
     <a class="nav" data-r="calc" href="#/calc"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>期限計算</span></a>
     <a class="nav" data-r="settings" href="#/settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>設定</span></a>
+    <a class="nav" href="https://claude.ai/artifact/WL6TG6o1yKNS3RMV1yXpTL" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5z"/><path d="M4 20.5A1.5 1.5 0 005.5 22H20v-3M8 7h8M8 11h6"/></svg><span>使用說明</span></a>
     <div class="timer" id="timer"></div>
   </nav>
   <div class="content">
@@ -411,7 +439,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       <div class="top-actions" id="topActions"></div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="q" type="search" placeholder="搜尋案件、書狀、期日、顧問、工時…（⌘K）" autocomplete="off" enterkeyhint="search"></div>
     </header>
-    <div class="notice" style="margin:10px 20px 0">試用版：此預覽中無法列印、下載 Word／CSV、匯出行事曆或備份。正式使用請部署 casebook/ 後在 iPad／Mac 加入主畫面。</div>
+    <div class="notice" style="margin:10px 20px 0">試用版：此預覽中無法列印、下載 Word／CSV、匯出行事曆、連結 Google 日曆或備份。正式使用請部署 casebook/ 後在 iPad／Mac 加入主畫面。</div>
     <main id="main" class="main"></main>
   </div>
   <nav class="tabbar" id="tabbar">
@@ -541,27 +569,29 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       rec.updatedAt = Date.now();
       Store.set(`r:${type}:${rec.id}`, rec);
       scheduleBadge();
+      if (type === 'event' && typeof gAutoSync === 'function') gAutoSync();
       return rec;
     },
     remove(type, id) {
       Store.set(`r:${type}:${id}`, { id, deleted: true, updatedAt: Date.now() });
       scheduleBadge();
+      if (type === 'event' && typeof gAutoSync === 'function') gAutoSync();
     },
   };
 
+  /* 行政院人事行政總處「政府行政機關辦公日曆表」2025–2027（整理方式參考 Xitilex, MIT License） */
   const DEFAULT_HOLIDAYS = [
-    '2026-01-01 元旦', '2026-02-14 春節', '2026-02-15 小年夜', '2026-02-16 除夕', '2026-02-17 春節', '2026-02-18 春節',
-    '2026-02-19 春節', '2026-02-20 春節補假', '2026-02-21 春節', '2026-02-22 春節', '2026-02-27 和平紀念日補假', '2026-02-28 和平紀念日',
-    '2026-04-03 兒童節補假', '2026-04-04 兒童節', '2026-04-05 清明節', '2026-04-06 清明節補假', '2026-05-01 勞動節',
-    '2026-06-19 端午節', '2026-09-25 中秋節', '2026-09-28 教師節', '2026-10-09 國慶日補假', '2026-10-10 國慶日',
-    '2026-10-25 臺灣光復節', '2026-10-26 光復節補假', '2026-12-25 行憲紀念日', '2027-01-01 元旦',
+    '2025-01-01 開國紀念日', '2025-01-27 小年夜', '2025-01-28 農曆除夕', '2025-01-29 春節', '2025-01-30 春節', '2025-01-31 春節', '2025-02-28 和平紀念日', '2025-04-03 補假', '2025-04-04 兒童節及民族掃墓節', '2025-05-30 補假', '2025-05-31 端午節', '2025-09-28 孔子誕辰紀念日', '2025-09-29 補假', '2025-10-06 中秋節', '2025-10-10 國慶日', '2025-10-24 補假', '2025-10-25 臺灣光復暨金門古寧頭大捷紀念日', '2025-12-25 行憲紀念日',
+    '2026-01-01 開國紀念日', '2026-02-15 小年夜', '2026-02-16 農曆除夕', '2026-02-17 春節', '2026-02-18 春節', '2026-02-19 春節', '2026-02-20 補假', '2026-02-27 補假', '2026-02-28 和平紀念日', '2026-04-03 補假', '2026-04-04 兒童節', '2026-04-05 清明節', '2026-04-06 補假', '2026-05-01 勞動節', '2026-06-19 端午節', '2026-09-25 中秋節', '2026-09-28 孔子誕辰紀念日／教師節', '2026-10-09 補假', '2026-10-10 國慶日', '2026-10-25 臺灣光復暨金門古寧頭大捷紀念日', '2026-10-26 補假', '2026-12-25 行憲紀念日',
+    '2027-01-01 開國紀念日', '2027-02-04 小年夜', '2027-02-05 農曆除夕', '2027-02-06 春節', '2027-02-07 春節', '2027-02-08 春節', '2027-02-09 補假', '2027-02-10 補假', '2027-02-28 和平紀念日', '2027-03-01 補假', '2027-04-04 兒童節', '2027-04-05 清明節', '2027-04-06 補假', '2027-04-30 補假', '2027-05-01 勞動節', '2027-06-09 端午節', '2027-09-15 中秋節', '2027-09-28 孔子誕辰紀念日／教師節', '2027-10-10 國慶日', '2027-10-11 補假', '2027-10-25 臺灣光復暨金門古寧頭大捷紀念日', '2027-12-24 補假', '2027-12-25 行憲紀念日', '2027-12-31 補假',
   ].join('\n');
+  const DEFAULT_WORKDAYS = '2025-02-08';
 
   const S = {
     get() {
       return Object.assign({
         firm: '', lawyer: '', rate: 6000, unit: 6, theme: 'auto', evPrefix: '原證',
-        holidays: DEFAULT_HOLIDAYS, workdays: '', remindDays: 3,
+        holidays: DEFAULT_HOLIDAYS, workdays: DEFAULT_WORKDAYS, remindDays: 3,
       }, Store.get('s:settings', {}));
     },
     set(patch) { Store.set('s:settings', Object.assign(S.get(), patch, { updatedAt: Date.now() })); },
@@ -571,10 +601,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
    * domain constants
    * ================================================================== */
   const EV_TYPES = { hearing: '庭期', deadline: '期限', meeting: '會議', todo: '待辦', other: '其他', renew: '顧問到期' };
-  const CASE_KINDS = ['民事', '刑事', '行政', '家事', '勞動', '非訟', '強制執行', '智財', '其他'];
-  const STAGES = ['偵查', '調解', '第一審', '第二審', '第三審', '抗告', '再審', '執行', '非訟', '訴願', '其他'];
-  const ROLES = ['原告', '被告', '上訴人', '被上訴人', '抗告人', '相對人', '聲請人', '告訴人', '告發人', '自訴人', '債權人', '債務人', '訴願人', '原處分機關', '參加人'];
-  const OPP = { 原告: '被告', 被告: '原告', 上訴人: '被上訴人', 被上訴人: '上訴人', 抗告人: '相對人', 聲請人: '相對人', 相對人: '聲請人', 告訴人: '被告', 自訴人: '被告', 債權人: '債務人', 債務人: '債權人', 訴願人: '原處分機關' };
+  const CASE_KINDS = ['民事', '勞動', '勞動調解', '勞資爭議調解', '仲裁', '刑事', '行政', '家事', '非訟', '強制執行', '智財', '其他'];
+  const STAGES = ['訴訟外協商', '勞資爭議調解', '勞動調解', '調解', '仲裁', '偵查', '第一審', '第二審', '第三審', '抗告', '再審', '執行', '非訟', '訴願', '撤銷仲裁判斷', '其他'];
+  const ROLES = ['原告', '被告', '上訴人', '被上訴人', '抗告人', '相對人', '聲請人', '告訴人', '告發人', '自訴人', '債權人', '債務人', '訴願人', '原處分機關', '參加人', '仲裁聲請人', '仲裁相對人', '申請人', '他方當事人'];
+  const OPP = { 原告: '被告', 被告: '原告', 上訴人: '被上訴人', 被上訴人: '上訴人', 抗告人: '相對人', 聲請人: '相對人', 相對人: '聲請人', 告訴人: '被告', 自訴人: '被告', 債權人: '債務人', 債務人: '債權人', 訴願人: '原處分機關', 仲裁聲請人: '仲裁相對人', 仲裁相對人: '仲裁聲請人', 申請人: '他方當事人' };
   const TIME_CATS = ['諮詢', '電話', '會議', '審閱合約', '撰擬文件', '書狀', '出庭', '研究', '交通', '其他'];
   const COURTS = [
     '臺灣臺北地方法院', '臺灣新北地方法院', '臺灣士林地方法院', '臺灣桃園地方法院', '臺灣新竹地方法院', '臺灣苗栗地方法院', '臺灣臺中地方法院',
@@ -587,53 +617,184 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   ];
 
   /* 法定期間（期限計算） */
+  /* 法定期間。u: d=日、m=月；b: 起算日名稱；plain: 不涉送達（不提供寄存／公示送達） */
   const RULES = [
-    { k: 'civ_appeal', n: '民事上訴', d: 20, law: '民事訴訟法第440條', note: '不變期間，自判決送達後起算' },
-    { k: 'civ_appeal_reason', n: '第三審上訴理由補提', d: 20, law: '民事訴訟法第471條第1項', note: '自提起上訴後起算' },
-    { k: 'civ_kangao', n: '民事抗告', d: 10, law: '民事訴訟法第487條', note: '不變期間，自裁定送達後起算' },
-    { k: 'civ_retrial', n: '民事再審', d: 30, law: '民事訴訟法第500條', note: '自判決確定時或知悉再審理由時起算' },
-    { k: 'payment_order', n: '支付命令異議', d: 20, law: '民事訴訟法第516條', note: '自支付命令送達後起算' },
-    { k: 'family_kangao', n: '家事裁定抗告', d: 10, law: '家事事件法第92條、非訟事件法第42條', note: '' },
-    { k: 'crim_appeal', n: '刑事上訴', d: 20, law: '刑事訴訟法第349條', note: '自送達判決後起算' },
-    { k: 'crim_kangao', n: '刑事抗告', d: 10, law: '刑事訴訟法第406條', note: '自送達裁定後起算' },
-    { k: 'crim_reconsider', n: '聲請再議', d: 10, law: '刑事訴訟法第256條', note: '自接受不起訴處分書後起算' },
-    { k: 'crim_trial', n: '聲請准許提起自訴', d: 10, law: '刑事訴訟法第258條之1', note: '自接受駁回再議處分書後起算' },
-    { k: 'crim_reason', n: '刑事上訴理由補提', d: 20, law: '刑事訴訟法第361條第3項、第382條', note: '自上訴期間屆滿後起算（未經審判長裁定補正者）' },
-    { k: 'admin_appeal', n: '行政訴訟上訴', d: 20, law: '行政訴訟法第241條', note: '自判決送達後起算' },
-    { k: 'admin_kangao', n: '行政訴訟抗告', d: 10, law: '行政訴訟法第268條', note: '自裁定送達後起算' },
-    { k: 'petition', n: '提起訴願', d: 30, law: '訴願法第14條', note: '自行政處分達到或公告期滿之次日起算' },
-    { k: 'admin_suit', n: '撤銷訴訟起訴', d: 60, law: '行政訴訟法第106條', note: '自訴願決定書送達後起算（二個月，請核對月數計算）' },
-    { k: 'custom', n: '自訂期間', d: 7, law: '', note: '' },
+    { g: '民事', k: 'civ_appeal', n: '民事上訴', d: 20, law: '民事訴訟法第440條', note: '不變期間，自判決送達後起算' },
+    { g: '民事', k: 'civ_appeal_reason', n: '第三審上訴理由書', d: 20, law: '民事訴訟法第471條第1項', note: '自提起上訴後起算', b: '提起上訴日', plain: true },
+    { g: '民事', k: 'civ_kangao', n: '民事抗告', d: 10, law: '民事訴訟法第487條', note: '不變期間，自裁定送達後起算' },
+    { g: '民事', k: 'civ_retrial', n: '民事再審之訴', d: 30, law: '民事訴訟法第500條第1項', note: '自判決確定時起算；再審理由知悉在後者，自知悉時起算', b: '判決確定日／知悉日', plain: true },
+    { g: '民事', k: 'payment_order', n: '支付命令異議', d: 20, law: '民事訴訟法第516條第1項', note: '自支付命令送達後起算' },
+    { g: '民事', k: 'civ_supplement', n: '聲請補充判決', d: 20, law: '民事訴訟法第233條第1項', note: '自判決送達後起算' },
+    { g: '民事', k: 'civ_judicial_officer', n: '對司法事務官處分提出異議', d: 10, law: '民事訴訟法第240條之4第1項', note: '自處分送達後起算' },
+    { g: '民事', k: 'civ_restore', n: '聲請回復原狀', d: 10, law: '民事訴訟法第164條第1項', note: '自遲誤之原因消滅後起算', b: '遲誤原因消滅日', plain: true },
+    { g: '非訟／家事／消債', k: 'family_kangao', n: '家事裁定抗告', d: 10, law: '家事事件法第92條、第97條準用非訟事件法第42條', note: '' },
+    { g: '非訟／家事／消債', k: 'nc_kangao', n: '非訟事件抗告', d: 10, law: '非訟事件法第42條第1項', note: '' },
+    { g: '非訟／家事／消債', k: 'cdr_kangao', n: '消債事件抗告', d: 10, law: '消費者債務清理條例第15條準用民事訴訟法第487條', note: '' },
+    { g: '勞動事件', k: 'lab_objection', n: '對勞動調解適當方案提出異議', d: 10, law: '勞動事件法第29條', note: '不變期間，自方案送達或受告知日起算；未異議者視為調解成立' },
+    { g: '勞動事件', k: 'lab_continue', n: '勞動調解不成立：反對續行訴訟', d: 10, law: '勞動事件法第31條第1項', note: '調解聲請人自受通知或送達後起算；未反對者續行訴訟，視為調解聲請時起訴' },
+    { g: '勞動事件', k: 'lab_terminate_worker', n: '勞工依勞基法第14條終止契約', d: 30, law: '勞動基準法第14條第2項', note: '自知悉其情形之日起（第1項第1、4款除外）', b: '知悉日', plain: true },
+    { g: '勞動事件', k: 'lab_terminate_employer', n: '雇主依勞基法第12條懲戒解僱', d: 30, law: '勞動基準法第12條第2項', note: '自知悉其情形之日起（第1項第3款除外）', b: '知悉日', plain: true },
+    { g: '仲裁', k: 'arb_select', n: '他方選定仲裁人', d: 14, law: '仲裁法第11條第1項', note: '自收受選定通知後起算；逾期未選定者得聲請法院選定' },
+    { g: '仲裁', k: 'arb_award', n: '仲裁庭作成判斷書', d: 6, u: 'm', law: '仲裁法第21條第1項', note: '自接獲被選為仲裁人之通知日起6個月；必要時得延長3個月', b: '仲裁人接獲選任通知日', plain: true },
+    { g: '仲裁', k: 'arb_annul', n: '撤銷仲裁判斷之訴', d: 30, law: '仲裁法第41條第2項', note: '不變期間，自判斷書交付或送達之日起算' },
+    { g: '刑事', k: 'crim_appeal', n: '刑事上訴', d: 20, law: '刑事訴訟法第349條', note: '自送達判決後起算' },
+    { g: '刑事', k: 'crim_reason', n: '刑事第三審上訴理由書', d: 20, law: '刑事訴訟法第382條第1項', note: '自提起上訴後起算', b: '提起上訴日', plain: true },
+    { g: '刑事', k: 'crim_kangao', n: '刑事抗告', d: 10, law: '刑事訴訟法第406條', note: '自送達裁定後起算' },
+    { g: '刑事', k: 'crim_quasi', n: '準抗告', d: 10, law: '刑事訴訟法第416條第3項', note: '' },
+    { g: '刑事', k: 'crim_reconsider', n: '聲請再議', d: 10, law: '刑事訴訟法第256條第1項', note: '自接受不起訴處分書後起算' },
+    { g: '刑事', k: 'crim_trial', n: '聲請准許提起自訴', d: 10, law: '刑事訴訟法第258條之1第1項', note: '自接受駁回再議處分書後起算' },
+    { g: '行政', k: 'petition', n: '提起訴願', d: 30, law: '訴願法第14條第1項', note: '自行政處分達到或公告期滿之次日起算', b: '處分達到日' },
+    { g: '行政', k: 'admin_suit', n: '撤銷訴訟起訴', d: 2, u: 'm', law: '行政訴訟法第106條第1項', note: '自訴願決定書送達後2個月' },
+    { g: '行政', k: 'admin_appeal', n: '行政訴訟上訴', d: 20, law: '行政訴訟法第241條', note: '自判決送達後起算' },
+    { g: '行政', k: 'admin_kangao', n: '行政訴訟抗告', d: 10, law: '行政訴訟法第268條', note: '自裁定送達後起算' },
+    { g: '自訂', k: 'custom', n: '自訂天數（補正期間等）', d: 7, law: '', note: '' },
+    { g: '自訂', k: 'custom_m', n: '自訂月數', d: 1, u: 'm', law: '', note: '' },
   ];
+  const ruleOf = (k) => RULES.find((x) => x.k === k) || RULES[0];
+  const isCustomRule = (r) => r.k === 'custom' || r.k === 'custom_m';
+
+  /* ---------------- 裁判費（民事訴訟法第77條之13以下） ---------------- */
+  /* 每萬元費率：依臺灣高等法院提高徵收額數標準（括號內為未提高之法定額） */
+  const FEE_BR = [[90, 100, 110], [900, 90, 99], [9000, 80, 88], [90000, 70, 77], [Infinity, 60, 66]];
+  function feeProperty(a, raise = true) {
+    a = Math.max(0, Math.ceil(+a || 0));
+    let fee = 1000; let units = a > 100000 ? Math.ceil((a - 100000) / 10000) : 0; const parts = ['10萬元以下部分 1,000 元'];
+    const names = ['逾10萬至100萬元', '逾100萬至1,000萬元', '逾1,000萬至1億元', '逾1億至10億元', '逾10億元'];
+    FEE_BR.forEach(([cap, base, up], i) => {
+      if (units <= 0) return;
+      const u = Math.min(units, cap); const rate = raise ? up : base;
+      fee += u * rate; parts.push(`${names[i]}部分 ${u} 萬 × ${rate} 元 = ${(u * rate).toLocaleString()} 元`); units -= u;
+    });
+    return { fee, parts };
+  }
+  const FEE_KINDS = [
+    ['first', '財產權起訴（第一審）', '民事訴訟法第77條之13'],
+    ['appeal', '財產權上訴（第二、三審）', '民事訴訟法第77條之16：加徵十分之五'],
+    ['nonprop', '非財產權起訴', '民事訴訟法第77條之14：3,000 元'],
+    ['nonprop_appeal', '非財產權上訴', '民事訴訟法第77條之16：4,500 元'],
+    ['mediation', '聲請調解（含勞動調解）', '民事訴訟法第77條之20'],
+    ['payorder', '聲請支付命令', '民事訴訟法第77條之19：500 元'],
+    ['kangao', '抗告／再抗告', '民事訴訟法第77條之18：1,000 元'],
+    ['provisional', '聲請假扣押／假處分', '民事訴訟法第77條之19：1,000 元'],
+    ['promissory', '本票裁定', '非訟事件法第13條'],
+  ];
+  function courtFee({ kind, amount, raise, labor }) {
+    const a = Math.max(0, +amount || 0); const steps = []; let fee = 0;
+    if (kind === 'first' || kind === 'appeal') {
+      const r = feeProperty(a, raise); fee = r.fee; steps.push(...r.parts);
+      steps.push(`第一審裁判費 ${fee.toLocaleString()} 元${raise ? '（含高等法院提高徵收）' : ''}`);
+      if (kind === 'appeal') { fee = Math.round(fee * 1.5); steps.push(`上訴加徵十分之五 → ${fee.toLocaleString()} 元`); }
+    } else if (kind === 'nonprop') { fee = 3000; steps.push('非財產權訴訟 3,000 元'); }
+    else if (kind === 'nonprop_appeal') { fee = 4500; steps.push('非財產權上訴 3,000 × 1.5 = 4,500 元'); }
+    else if (kind === 'mediation') {
+      fee = a < 100000 ? 0 : a < 1e6 ? 1000 : a < 5e6 ? 2000 : a < 1e7 ? 3000 : 5000;
+      steps.push('標的未滿10萬元免徵；10萬以上未滿100萬 1,000；100萬以上未滿500萬 2,000；500萬以上未滿1,000萬 3,000；1,000萬以上 5,000；非財產權免徵');
+      steps.push('調解不成立後於法定期間內起訴（或勞動調解續行訴訟）者，調解聲請費得扣抵應繳裁判費（同條第4項）');
+    } else if (kind === 'payorder') { fee = 500; steps.push('聲請發支付命令 500 元'); }
+    else if (kind === 'kangao') { fee = 1000; steps.push('抗告、再抗告各 1,000 元'); }
+    else if (kind === 'provisional') { fee = 1000; steps.push('聲請假扣押、假處分、定暫時狀態處分 1,000 元'); }
+    else if (kind === 'promissory') {
+      fee = a < 1e5 ? 500 : a < 1e6 ? 1000 : a < 1e7 ? 2000 : a < 5e7 ? 3000 : a < 1e8 ? 4000 : 5000;
+      steps.push('未滿10萬 500；10萬以上未滿100萬 1,000；100萬以上未滿1,000萬 2,000；1,000萬以上未滿5,000萬 3,000；5,000萬以上未滿1億 4,000；1億以上 5,000');
+    }
+    if (labor && ['first', 'appeal', 'nonprop', 'nonprop_appeal'].includes(kind)) {
+      const pay = Math.ceil(fee / 3); steps.push(`勞動事件法第12條第1項：勞工或工會就確認僱傭關係、給付工資、退休金或資遣費起訴或上訴，暫免徵收三分之二 → 應繳 ${pay.toLocaleString()} 元（暫免 ${(fee - pay).toLocaleString()} 元）`); fee = pay;
+    }
+    return { fee, steps };
+  }
+
+  /* ---------------- 利益衝突檢查（比對方式參考 Xitilex, MIT） ---------------- */
+  const normName = (x) => {
+    let t = String(x || '').normalize('NFKC').trim().replace(/(等\d*人|等)$/, '').replace(/[\s　·．・.\-－—()（）「」『』\[\]【】〔〕<>《》"'“”‘’:：]/g, '');
+    let prev; do { prev = t; t = t.replace(/(股份有限公司|有限公司|無限公司|有限合夥|公司|事務所)$/, ''); } while (t !== prev);
+    return t;
+  };
+  const splitNames = (x) => String(x || '').split(/[、,，;；/／\n]|\s{2,}/).map((y) => y.trim()).filter((y) => normName(y));
+  const sameName = (a, b) => a && b && (a === b || (a.length >= 3 && b.includes(a)) || (b.length >= 3 && a.includes(b)));
+  /* side: 'client' | 'opponent' — 回傳 [{name, hits:[{where, role, bad, href}]}] */
+  function conflictCheck(list, exclude = {}) {
+    const out = [];
+    list.forEach(({ name, side }) => splitNames(name).forEach((nm) => {
+      const q = normName(nm); if (!q) return;
+      const hits = [];
+      DB.all('case').forEach((c) => {
+        if (c.id === exclude.caseId) return;
+        const lab = `${c.title}${caseNo(c) ? '（' + caseNo(c) + '）' : ''}`;
+        if (splitNames(c.client).some((x) => sameName(q, normName(x)))) hits.push({ where: lab, role: '本所當事人', bad: side === 'opponent', href: '#/case/' + c.id });
+        if (splitNames(c.opponent).some((x) => sameName(q, normName(x)))) hits.push({ where: lab, role: '對造', bad: side === 'client', href: '#/case/' + c.id });
+      });
+      DB.all('retainer').forEach((r) => {
+        if (r.id === exclude.retainerId) return;
+        if (sameName(q, normName(r.client))) hits.push({ where: `法律顧問：${r.client}`, role: '顧問客戶', bad: side === 'opponent', href: '#/retainer/' + r.id });
+      });
+      if (hits.length) out.push({ name: nm, side, hits });
+    }));
+    return out;
+  }
+  function conflictHTML(res) {
+    if (!res.length) return '<div class="small muted">利益衝突檢查：未發現與其他案件或顧問客戶相同的名稱。</div>';
+    const bad = res.some((r) => r.hits.some((h) => h.bad));
+    return `<div class="notice ${bad ? 'bad' : ''}"><b>${bad ? '⚠️ 可能有利益衝突' : '利益衝突檢查：有同名紀錄'}</b>${res.map((r) => `<div class="small" style="margin-top:4px">「${esc(r.name)}」（本案${r.side === 'client' ? '委任人' : '對造'}）：${r.hits.map((h) => `<span style="${h.bad ? 'color:var(--red);font-weight:600' : ''}">${esc(h.where)} 的${h.role}</span>`).join('；')}</div>`).join('')}</div>`;
+  }
 
   /* 書狀範本 */
   const TPL = {
-    civ_complaint: { n: '民事起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為請求○○事件，依法提起訴訟事：',
+    civ_complaint: { g: '民事', n: '民事起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為請求○○事件，依法提起訴訟事：',
       body: '# 訴之聲明\n一、被告應給付原告新臺幣（下同）○元，及自起訴狀繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、訴訟費用由被告負擔。\n三、原告願供擔保，請准宣告假執行。\n# 事實及理由\n一、緣\n二、\n三、綜上所述，爰依民法第○條規定，提起本件訴訟，懇請　鈞院鑒核，賜判決如訴之聲明，以維權益。' },
-    civ_answer: { n: '民事答辯狀', ours: '被告', theirs: '原告', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法提出答辯事：',
+    civ_answer: { g: '民事', n: '民事答辯狀', ours: '被告', theirs: '原告', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法提出答辯事：',
       body: '# 答辯聲明\n一、原告之訴及假執行之聲請均駁回。\n二、訴訟費用由原告負擔。\n三、如受不利判決，被告願供擔保，請准宣告免為假執行。\n# 答辯理由\n一、\n二、\n三、綜上所述，原告之請求為無理由，懇請　鈞院鑒核，賜判決如答辯聲明，以維權益。' },
-    civ_prep: { n: '民事準備書狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法提出準備書狀事：',
+    civ_prep: { g: '民事', n: '民事準備書狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法提出準備書狀事：',
       body: '一、\n（一）\n（二）\n二、\n三、綜上，懇請　鈞院鑒核，賜判決如○○聲明，以維權益。' },
-    civ_appeal: { n: '民事上訴狀', ours: '上訴人', theirs: '被上訴人', rep: '訴訟代理人', intro: '為不服○○法院○年度○字第○號民事判決，於法定期間內提起上訴事：',
+    civ_appeal: { g: '民事', n: '民事上訴狀', ours: '上訴人', theirs: '被上訴人', rep: '訴訟代理人', intro: '為不服○○法院○年度○字第○號民事判決，於法定期間內提起上訴事：',
       body: '# 上訴聲明\n一、原判決不利於上訴人部分廢棄。\n二、上開廢棄部分，被上訴人在第一審之訴及假執行之聲請均駁回。\n三、第一、二審訴訟費用均由被上訴人負擔。\n# 上訴理由\n一、原判決認定事實及適用法律均有違誤：\n（一）\n二、綜上所述，原判決不利於上訴人部分顯有違誤，懇請　鈞院鑒核，賜判決如上訴聲明，以維權益。' },
-    civ_kangao: { n: '民事抗告狀', ours: '抗告人', theirs: '相對人', rep: '代理人', intro: '為不服○○法院○年度○字第○號民事裁定，於法定期間內提起抗告事：',
+    civ_kangao: { g: '民事', n: '民事抗告狀', ours: '抗告人', theirs: '相對人', rep: '代理人', intro: '為不服○○法院○年度○字第○號民事裁定，於法定期間內提起抗告事：',
       body: '# 抗告聲明\n一、原裁定廢棄。\n二、抗告費用由相對人負擔。\n# 抗告理由\n一、\n二、' },
-    civ_motion: { n: '民事聲請狀', ours: '聲請人', theirs: '相對人', rep: '代理人', intro: '為聲請○○事：',
+    civ_motion: { g: '民事', n: '民事聲請狀', ours: '聲請人', theirs: '相對人', rep: '代理人', intro: '為聲請○○事：',
       body: '# 聲請事項\n一、\n二、聲請程序費用由相對人負擔。\n# 理由\n一、\n二、' },
-    civ_evidence: { n: '民事聲請調查證據狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法聲請調查證據事：',
+    civ_evidence: { g: '民事', n: '民事聲請調查證據狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法聲請調查證據事：',
       body: '一、待證事實：\n二、證據方法：\n（一）請求傳喚證人○○○（住：○○），證明\n（二）請求函調\n三、調查必要性：' },
-    civ_report: { n: '民事陳報狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法陳報事：', body: '一、\n二、' },
-    crim_complaint: { n: '刑事告訴狀', ours: '告訴人', theirs: '被告', rep: '告訴代理人', intro: '為被告涉犯○○罪嫌，依法提出告訴事：', court: 'prosecutor',
+    civ_report: { g: '民事', n: '民事陳報狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法陳報事：', body: '一、\n二、' },
+    crim_complaint: { g: '刑事', n: '刑事告訴狀', ours: '告訴人', theirs: '被告', rep: '告訴代理人', intro: '為被告涉犯○○罪嫌，依法提出告訴事：', court: 'prosecutor',
       body: '# 犯罪事實\n一、\n二、\n# 告訴理由\n一、按刑法第○條規定：「」。\n二、\n三、綜上所述，被告涉犯刑法第○條之罪嫌重大，懇請　鈞署迅予偵辦，依法提起公訴，以維法紀。' },
-    crim_defense: { n: '刑事辯護意旨狀', ours: '被告', theirs: '', rep: '選任辯護人', intro: '為被告被訴○○案件，依法提出辯護意旨事：',
+    crim_defense: { g: '刑事', n: '刑事辯護意旨狀', ours: '被告', theirs: '', rep: '選任辯護人', intro: '為被告被訴○○案件，依法提出辯護意旨事：',
       body: '一、\n（一）\n（二）\n二、\n三、綜上，懇請　鈞院鑒核，賜為被告無罪之判決，以免冤抑。' },
-    crim_appeal: { n: '刑事上訴理由狀', ours: '上訴人即被告', theirs: '', rep: '選任辯護人', intro: '為不服○○法院○年度○字第○號刑事判決，依法補提上訴理由事：',
+    crim_appeal: { g: '刑事', n: '刑事上訴理由狀', ours: '上訴人即被告', theirs: '', rep: '選任辯護人', intro: '為不服○○法院○年度○字第○號刑事判決，依法補提上訴理由事：',
       body: '一、原判決有下列違背法令之處：\n（一）\n二、懇請　鈞院撤銷原判決，另為適法之判決。' },
-    admin_complaint: { n: '行政訴訟起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為不服○○訴願決定，依法提起行政訴訟事：',
+    admin_complaint: { g: '行政', n: '行政訴訟起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為不服○○訴願決定，依法提起行政訴訟事：',
       body: '# 訴之聲明\n一、訴願決定及原處分均撤銷。\n二、訴訟費用由被告負擔。\n# 事實及理由\n一、\n二、' },
-    petition: { n: '訴願書', ours: '訴願人', theirs: '原處分機關', rep: '代理人', intro: '為不服○○機關○年○月○日○字第○號處分，依法提起訴願事：',
+    petition: { g: '行政', n: '訴願書', ours: '訴願人', theirs: '原處分機關', rep: '代理人', intro: '為不服○○機關○年○月○日○字第○號處分，依法提起訴願事：',
       body: '# 訴願請求\n原處分撤銷。\n# 事實\n一、\n# 理由\n一、' },
-    blank: { n: '書狀', ours: '', theirs: '', rep: '代理人', intro: '', body: '' },
+    civ_appeal_reason: { g: '民事', n: '民事上訴理由狀', ours: '上訴人', theirs: '被上訴人', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，上訴人不服○○法院○年度○字第○號第一審判決，依法補提上訴理由事：',
+      body: '# 上訴聲明\n一、原判決不利於上訴人部分廢棄。\n二、上開廢棄部分，被上訴人在第一審之訴駁回。\n三、第一、二審訴訟費用均由被上訴人負擔。\n# 上訴理由\n一、原判決認定事實違背證據法則：\n（一）\n二、原判決適用法規不當：\n（一）\n三、綜上所述，懇請　鈞院鑒核，賜判決如上訴聲明，以維權益。' },
+    civ_issues: { g: '民事', n: '民事爭點整理狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依民事訴訟法第270條之1規定，提出爭點整理事：',
+      body: '# 不爭執事項\n一、\n二、\n# 爭執事項\n一、\n二、\n# 兩造主張要旨\n一、原告主張：\n二、被告抗辯：\n# 證據及調查方法\n一、' },
+    civ_closing: { g: '民事', n: '民事言詞辯論意旨狀', ours: '', theirs: '', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，謹提出言詞辯論意旨事：',
+      body: '# 聲明\n如○○狀所載。\n# 事實及理由\n一、本件爭點\n（一）\n二、\n三、綜上所述，懇請　鈞院鑒核，賜判決如聲明，以維權益。' },
+    civ_mediation: { g: '民事', n: '民事調解聲請狀', ours: '聲請人', theirs: '相對人', rep: '代理人', intro: '為請求○○事件，依民事訴訟法第403條（第404條）規定，聲請調解事：',
+      body: '# 調解標的\n一、相對人應給付聲請人新臺幣（下同）○元，及自調解聲請狀繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、程序費用由相對人負擔。\n# 事實及理由\n一、\n二、兩造間之爭議，宜由調解委員協助解決，爰依法聲請調解。' },
+    civ_payorder: { g: '民事', n: '民事支付命令聲請狀', ours: '債權人', theirs: '債務人', rep: '代理人', intro: '為請求給付○○事件，依民事訴訟法第508條規定，聲請發支付命令事：',
+      body: '# 請求標的\n一、債務人應向債權人給付新臺幣（下同）○元，及自支付命令送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、督促程序費用由債務人負擔。\n# 請求之原因事實\n一、\n二、債務人迄未清償，爰依民事訴訟法第508條規定，聲請　鈞院對債務人發支付命令。' },
+    civ_provisional: { g: '民事', n: '民事聲請假扣押狀', ours: '債權人', theirs: '債務人', rep: '代理人', intro: '為聲請假扣押事：',
+      body: '# 聲請事項\n一、債權人願供擔保，請准就債務人所有財產於新臺幣（下同）○元之範圍內予以假扣押。\n二、債務人如為債權人供擔保或將請求之金額提存，得免為或撤銷假扣押。\n三、聲請程序費用由債務人負擔。\n# 理由\n一、請求之原因：\n二、假扣押之原因（民事訴訟法第523條）：\n三、釋明：\n四、債權人願供擔保以補釋明之不足（民事訴訟法第526條第2項）。' },
+    civ_execution: { g: '民事', n: '民事強制執行聲請狀', ours: '債權人', theirs: '債務人', rep: '代理人', intro: '為聲請強制執行事：',
+      body: '# 執行名義\n○○法院○年度○字第○號確定判決（附確定證明書）。\n# 請求實現之權利\n一、債務人應給付債權人新臺幣（下同）○元，及自○年○月○日起至清償日止，按週年利率百分之五計算之利息。\n二、執行費用由債務人負擔。\n# 執行標的\n一、債務人對第三人○○之存款債權。\n二、' },
+    civ_withdraw: { g: '民事', n: '民事撤回起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為上列當事人間請求○○事件，依法撤回起訴事：',
+      body: '一、原告就本件訴訟全部撤回起訴。\n二、本件係於言詞辯論終結前撤回，依民事訴訟法第83條第1項規定，請准退還所繳裁判費三分之二。' },
+    lab_mediation: { g: '勞動', n: '勞動調解聲請狀', ours: '聲請人', theirs: '相對人', rep: '代理人', div: '勞動法庭', intro: '為請求給付○○等勞動事件，依勞動事件法第16條、第18條規定，聲請勞動調解事：',
+      body: '# 調解聲請之聲明\n一、相對人應給付聲請人新臺幣（下同）○元，及自聲請狀繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、相對人應提繳○元至聲請人之勞工退休金個人專戶。\n三、程序費用由相對人負擔。\n# 爭議情形\n一、聲請人自○年○月○日起受僱於相對人，擔任○○，月薪○元。\n二、相對人於○年○月○日以○○為由終止勞動契約。\n# 聲請之理由\n一、\n二、\n# 應證事實及證據\n一、勞動契約、薪資單（聲證1）。\n# 其他（勞動事件法第18條第2項）\n一、勞資爭議調解經過：○○市政府勞動局○年○月○日調解不成立（聲證○）。\n二、期望之調解期日：' },
+    lab_complaint: { g: '勞動', n: '勞動事件起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', div: '勞動法庭', intro: '為請求給付資遣費等勞動事件，依法提起訴訟事：',
+      body: '# 訴之聲明\n一、被告應給付原告新臺幣（下同）○元，及自起訴狀繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、被告應提繳○元至原告之勞工退休金個人專戶。\n三、訴訟費用由被告負擔。\n四、原告願供擔保，請准宣告假執行。\n# 事實及理由\n一、原告自○年○月○日起受僱於被告。\n二、被告依勞動基準法第11條第○款終止勞動契約，依勞工退休金條例第12條應給付資遣費○元。\n三、依勞動事件法第12條第1項，本件請求資遣費部分暫免徵收裁判費三分之二。\n四、綜上，懇請　鈞院鑒核，賜判決如訴之聲明。' },
+    lab_objection: { g: '勞動', n: '勞動調解方案異議狀', ours: '', theirs: '', rep: '代理人', div: '勞動法庭', intro: '為上列當事人間○○勞動調解事件，對勞動調解委員會所提解決事件之適當方案，於法定期間內提出異議事：',
+      body: '一、聲請人（相對人）於○年○月○日收受勞動調解委員會依勞動事件法第28條所提適當方案。\n二、依勞動事件法第29條規定，於法定期間內提出異議，請續行訴訟程序。\n三、異議理由：' },
+    lab_dispute: { g: '勞動', n: '勞資爭議調解申請書', ours: '申請人', theirs: '他方當事人', rep: '代理人', to: '○○市政府勞動局', intro: '為勞資爭議事件，依勞資爭議處理法第9條規定，申請調解事：',
+      body: '# 請求調解事項\n一、他方當事人應給付申請人資遣費○元。\n二、他方當事人應給付申請人積欠工資○元。\n三、他方當事人應開立非自願離職證明書。\n# 爭議情形\n一、申請人自○年○月○日起任職於他方當事人。\n二、\n# 調解方式\n□由直轄市、縣（市）主管機關指派調解人\n□組成勞資爭議調解委員會' },
+    arb_claim: { g: '仲裁', n: '仲裁聲請書', ours: '仲裁聲請人', theirs: '仲裁相對人', rep: '代理人', to: '中華民國仲裁協會', intro: '為兩造間○○爭議事件，依兩造間○年○月○日○○契約第○條仲裁條款及仲裁法第18條規定，提付仲裁事：',
+      body: '# 仲裁聲明\n一、相對人應給付聲請人新臺幣（下同）○元，及自仲裁聲請書繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。\n二、仲裁費用由相對人負擔。\n# 仲裁協議\n兩造間○○契約第○條約定：「」（聲證1）。\n# 選定仲裁人\n聲請人選定○○○為仲裁人，並依仲裁法第11條通知相對人於收受通知後十四日內選定仲裁人。\n# 事實及理由\n一、\n二、' },
+    arb_answer: { g: '仲裁', n: '仲裁答辯書', ours: '仲裁相對人', theirs: '仲裁聲請人', rep: '代理人', to: '中華民國仲裁協會', intro: '為上列當事人間○○仲裁事件，依法提出答辯事：',
+      body: '# 答辯聲明\n一、聲請人之仲裁聲請駁回。\n二、仲裁費用由聲請人負擔。\n# 答辯理由\n一、\n二、' },
+    arb_annul: { g: '仲裁', n: '撤銷仲裁判斷起訴狀', ours: '原告', theirs: '被告', rep: '訴訟代理人', intro: '為請求撤銷仲裁判斷事件，依仲裁法第40條規定，提起訴訟事：',
+      body: '# 訴之聲明\n一、○○仲裁協會○年度仲聲○字第○號仲裁判斷應予撤銷。\n二、訴訟費用由被告負擔。\n# 事實及理由\n一、原告於○年○月○日收受仲裁判斷書，本件於仲裁法第41條第2項所定三十日之不變期間內起訴。\n二、仲裁判斷有仲裁法第40條第1項第○款之事由：\n（一）\n三、' },
+    blank: { g: '其他', n: '書狀', ours: '', theirs: '', rep: '代理人', intro: '', body: '' },
   };
 
   /* ================================================================== *
@@ -685,11 +846,18 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   /* ================================================================== *
    * holidays & deadline computation
    * ================================================================== */
-  function holidayMap() {
-    const m = new Map();
-    S.get().holidays.split('\n').forEach((l) => { const x = l.trim().match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/); if (x) m.set(x[1], x[2] || '休息日'); });
+  function parseHol(txt, m = new Map()) {
+    String(txt || '').split('\n').forEach((l) => { const x = l.trim().match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/); if (x) m.set(x[1], x[2] || '休息日'); });
     return m;
   }
+  /* 使用者的假日表為準；使用者表中完全沒有的年度，以內建資料補上（例如舊版只存了 2026 年） */
+  function holidayMap() {
+    const m = parseHol(S.get().holidays);
+    const years = new Set([...m.keys()].map((k) => k.slice(0, 4)));
+    parseHol(DEFAULT_HOLIDAYS).forEach((v, k) => { if (!years.has(k.slice(0, 4))) m.set(k, v); });
+    return m;
+  }
+  const holidayYears = () => new Set([...holidayMap().keys()].map((k) => +k.slice(0, 4)));
   function workdaySet() {
     return new Set(S.get().workdays.split('\n').map((l) => l.trim().slice(0, 10)).filter(isDate));
   }
@@ -700,27 +868,50 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     return null;
   }
   /* 民法第120條第2項：始日不算入；第122條：末日為休息日者，以其次日代之 */
-  function computeDeadline({ base, days, deposit, travel }) {
+  const SERVE = {
+    normal: ['一般送達', 0, ''],
+    deposit: ['寄存送達', 10, '民事訴訟法第138條第2項：自寄存之日起經10日發生效力'],
+    publicCiv: ['公示送達（民事）', 20, '民事訴訟法第152條：自公告之日起經20日發生效力'],
+    publicCrim: ['公示送達（刑事）', 30, '刑事訴訟法第60條第2項：自最後登載報紙或通知公告之日起經30日發生效力'],
+  };
+  const lastDom = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(); // m: 1–12
+  /* 民法第121條第2項：以月定期間，不以月之始日起算者，以最後之月與起算日相當日之前一日為末日；無相當日者，以該月末日為末日 */
+  function addMonthsPeriod(startDay, n) {
+    const [y, m, d] = startDay.split('-').map(Number);
+    const p = (yy, mm, dd) => `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    if (d === 1) { const t = m - 1 + n - 1; const ty = y + Math.floor(t / 12), tm = t % 12 + 1; return p(ty, tm, lastDom(ty, tm)); }
+    const t = m - 1 + n; const ly = y + Math.floor(t / 12), lm = t % 12 + 1;
+    if (d > lastDom(ly, lm)) return p(ly, lm, lastDom(ly, lm));
+    return addDays(p(ly, lm, d), -1);
+  }
+  /* 民法第120條第2項：始日不算入；第122條：末日為休息日者，以其次日代之 */
+  function computeDeadline({ base, days, unit = 'd', serve, deposit, travel, plain, baseLabel }) {
     const H = holidayMap(), W = workdaySet();
-    const steps = [];
+    const steps = [], warn = [];
+    const sv = SERVE[plain ? 'normal' : (serve || (deposit ? 'deposit' : 'normal'))] || SERVE.normal;
     let start = base;
-    if (deposit) {
-      start = addDays(base, 10);
-      steps.push(`寄存送達：自寄存日 ${dlabel(base)} 起經10日，於 ${dlabel(start)} 發生送達效力（民事訴訟法第138條第2項）`);
-    } else steps.push(`送達（起算基準）日：${dlabel(base)}，始日不算入（民法第120條第2項）`);
-    const total = (+days || 0) + (+travel || 0);
-    if (+travel) steps.push(`法定期間 ${days} 日＋在途期間 ${travel} 日＝${total} 日`);
-    else steps.push(`期間 ${total} 日：自 ${dlabel(addDays(start, 1))} 起算`);
-    const raw = addDays(start, total);
-    let end = raw;
-    steps.push(`期間末日（未調整）：${dlabel(raw)}`);
-    let r;
-    while ((r = restInfo(end, H, W))) {
+    if (sv[1]) {
+      start = addDays(base, sv[1]);
+      steps.push(`${sv[0]}：自 ${dlabel(base)} 起經${sv[1]}日，於 ${dlabel(start)} 發生送達效力（${sv[2].split('：')[0]}）`);
+    } else steps.push(`${baseLabel || '送達日'}：${dlabel(base)}，始日不算入（民法第120條第2項），自 ${dlabel(addDays(base, 1))} 起算`);
+    const n = +days || 0; let raw;
+    if (unit === 'm') {
+      raw = addMonthsPeriod(addDays(start, 1), n);
+      steps.push(`期間 ${n} 個月（民法第121條第2項）→ 末日 ${dlabel(raw)}`);
+    } else {
+      raw = addDays(start, n);
+      steps.push(`期間 ${n} 日 → 末日 ${dlabel(raw)}`);
+    }
+    if (+travel) { raw = addDays(raw, +travel); steps.push(`加計在途期間 ${travel} 日 → ${dlabel(raw)}`); }
+    let end = raw, r, guard = 0;
+    while ((r = restInfo(end, H, W)) && guard++ < 40) {
       steps.push(`${dlabel(end)} 為${r}，順延（民法第122條）`);
       end = addDays(end, 1);
     }
     steps.push(`期間屆滿日：${dlabel(end)}`);
-    return { start, raw, end, steps };
+    const ys = holidayYears();
+    [...new Set([+base.slice(0, 4), +end.slice(0, 4)])].forEach((y) => { if (!ys.has(y)) warn.push(`假日表沒有 ${y} 年資料，只依星期六、日判斷；請到「設定」補上該年度國定假日。`); });
+    return { start, raw, end, steps, warn, serve: sv[0] };
   }
 
   /* ================================================================== *
@@ -1103,6 +1294,11 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   function caseForm(c = {}) {
     const isNew = !c.id;
     c = Object.assign({ kind: '民事', stage: '第一審', status: '進行中', clientRole: '原告', ourLawyer: S.get().lawyer, receivedDate: today(), feeType: '按件' }, c);
+    setTimeout(() => {
+      const f = $('#modal form'); const box = $('#conflictBox'); if (!f || !box) return;
+      const run = () => { box.innerHTML = conflictHTML(conflictCheck([{ name: f.client.value, side: 'client' }, { name: f.opponent.value, side: 'opponent' }], { caseId: c.id })); };
+      f.client.addEventListener('input', run); f.opponent.addEventListener('input', run); run();
+    }, 0);
     formDialog({
       title: isNew ? '新增案件' : '編輯案件', wide: true,
       body: `${datalists()}
@@ -1127,7 +1323,8 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         ${F.text('fee', '委任報酬（元）', c.fee, { inputmode: 'numeric' })}
         ${F.text('hourlyRate', '計時費率（元／時）', c.hourlyRate, { inputmode: 'numeric', ph: String(S.get().rate) })}
         ${F.sel('retainerId', '所屬顧問客戶', retOpts('（無）'), c.retainerId || '')}
-        ${F.area('notes', '備註', c.notes)}`,
+        ${F.area('notes', '備註', c.notes)}
+        <div class="full" id="conflictBox" style="grid-column:1/-1"></div>`,
       onSave(d) {
         if (!d.title) { toast('請輸入案由'); return false; }
         Object.assign(c, d); DB.put('case', c);
@@ -1136,6 +1333,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       },
       onDelete: isNew ? null : async () => {
         DB.all('event').filter((e) => e.caseId === c.id).forEach((e) => DB.remove('event', e.id));
+        DB.all('contract').filter((x) => x.caseId === c.id).forEach((x) => DB.remove('contract', x.id));
         DB.all('brief').filter((b) => b.caseId === c.id).forEach((b) => DB.remove('brief', b.id));
         DB.all('letter').filter((L) => L.caseId === c.id).forEach((L) => DB.remove('letter', L.id));
         DB.all('log').filter((l) => l.caseId === c.id).forEach((l) => DB.remove('log', l.id));
@@ -1206,8 +1404,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         </div>
         <div class="card"><h2>書狀<span class="sp"></span><button class="btn sm primary" data-act="newBrief" data-case="${c.id}">＋ 撰寫書狀</button></h2>
           <div class="list">${briefs.length ? briefs.map(briefItem).join('') : '<div class="empty">尚無書狀</div>'}</div>
-          <h2 style="margin-top:14px">存證信函<span class="sp"></span><button class="btn sm" data-act="newLetter" data-case="${c.id}">＋ 存證信函</button></h2>
-          <div class="list">${DB.all('letter').filter((L) => L.caseId === id).sort((a, b) => b.updatedAt - a.updatedAt).map(letterItem).join('') || '<div class="small muted">尚無存證信函</div>'}</div></div>
+          <h2 style="margin-top:14px">存證信函・律師函<span class="sp"></span><button class="btn sm" data-act="newLetter" data-case="${c.id}">＋ 信函</button></h2>
+          <div class="list">${DB.all('letter').filter((L) => L.caseId === id).sort((a, b) => b.updatedAt - a.updatedAt).map(letterItem).join('') || '<div class="small muted">尚無存證信函／律師函</div>'}</div>
+          <h2 style="margin-top:14px">契約・和解書<span class="sp"></span><button class="btn sm" data-act="newContract" data-case="${c.id}">＋ 契約</button></h2>
+          <div class="list">${DB.all('contract').filter((x) => x.caseId === id).sort((a, b) => b.updatedAt - a.updatedAt).map(contractItem).join('') || '<div class="small muted">尚無契約（委任契約、和解書…）</div>'}</div></div>
         <div class="card"><h2>工時<span class="sp"></span><button class="btn sm" data-act="timerStart" data-case="${c.id}">⏱ 計時</button><button class="btn sm primary" data-act="newTime" data-case="${c.id}">＋ 記錄</button></h2>
           <div class="row small" style="margin-bottom:6px"><span>合計 <b>${hrs(tmin)}</b> 小時</span><span>可請款 <b>${hrs(bmin)}</b> 小時</span>
           ${c.feeType === '計時' ? `<span>應收 <b>${money(bmin / 60 * rate)}</b> 元</span>` : ''}</div>
@@ -1235,7 +1435,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     formDialog({
       title: '撰寫新書狀', saveText: '建立',
       body: `${F.sel('caseId', '案件', caseOpts('（不連結案件）'), caseId || '', { full: true })}
-        <div class="tpl-grid">${Object.entries(TPL).map(([k, t], i) => `<label><input type="radio" name="tpl" value="${k}" ${i === 0 ? 'checked' : ''}>${t.n === '書狀' ? '空白書狀' : t.n}</label>`).join('')}</div>`,
+        ${['民事', '勞動', '仲裁', '刑事', '行政', '其他'].map((g) => `<div class="small muted" style="margin:10px 0 4px">${g === '勞動' ? '勞動事件・勞資爭議' : g}</div><div class="tpl-grid">${Object.entries(TPL).filter(([, t]) => t.g === g).map(([k, t]) => `<label><input type="radio" name="tpl" value="${k}" ${k === 'civ_complaint' ? 'checked' : ''}>${t.n === '書狀' ? '空白書狀' : t.n}</label>`).join('')}</div>`).join('')}`, wide: true,
       onSave(d) {
         const b = makeBrief(d.tpl, d.caseId);
         location.hash = '#/brief/' + b.id;
@@ -1253,9 +1453,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     if (theirs) parties.push({ role: theirs, name: (c && c.opponent) || '', info: '住：' });
     let court = (c && c.court) || '';
     if (t.court === 'prosecutor' && court) court = court.replace('法院', '檢察署');
+    if (t.to) court = t.to;
     const intro = c ? t.intro.replace('請求○○事件', `${c.title.startsWith('請求') ? c.title : '請求' + c.title}事件`).replace(/○○(事件|案件)/, `${c.title}$1`) : t.intro;
     const divParts = ((c && c.division) || '').split(/\s+/).filter(Boolean);
-    const courtDiv = divParts.find((x) => /庭$/.test(x)) || (t.court === 'prosecutor' ? '' : (c && c.kind === '刑事' ? '刑事庭' : c && c.kind === '行政' ? '' : '民事庭'));
+    const courtDiv = t.to ? '' : t.div || divParts.find((x) => /庭$/.test(x)) || (t.court === 'prosecutor' ? '' : (c && c.kind === '刑事' ? '刑事庭' : c && c.kind === '行政' ? '' : c && /勞動/.test(c.kind) ? '勞動法庭' : '民事庭'));
     const division = divParts.find((x) => !/庭$/.test(x)) || '';
     const b = {
       tpl: tplKey, title: t.n, caseId: caseId || '', court, courtDiv,
@@ -1502,7 +1703,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     });
     return rows;
   }
-  const ltPages = (L) => Math.max(1, Math.ceil(gridRows(L.body, L.hang !== false).length / LT_ROWS));
+  const ltPages = (L) => (L.fmt === 'firm' ? 1 : Math.max(1, Math.ceil(gridRows(L.body, L.hang !== false).length / LT_ROWS)));
   function ltPeople(list) {
     list = (list || []).filter((p) => p.name || p.addr);
     if (!list.length) return { names: '', addrs: '' };
@@ -1510,6 +1711,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     return { names: list.map((p) => p.name).join('、'), addrs: list.map((p) => `${p.name}：${p.addr}`).join('\n') };
   }
   function letterHTML(L) {
+    if (L.fmt === 'firm') return firmLetterHTML(L);
     const rows = gridRows(L.body, L.hang !== false);
     const pages = ltPages(L);
     const S1 = ltPeople(L.senders), R = ltPeople(L.receivers), C = ltPeople(L.cc);
@@ -1540,18 +1742,28 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     const [sn, sc] = LT_STATUS[L.status] || LT_STATUS.draft;
     return `<div class="item clickable" data-act="go" data-h="#/letter/${L.id}"><div class="main-col">
       <div class="t">${esc(L.title)} <span class="badge ${sc}">${sn}</span></div>
-      <div class="s">${[ltPeople(L.receivers).names && '致 ' + ltPeople(L.receivers).names, c && c.title, L.sentDate ? '寄出 ' + dlabel(L.sentDate) : '更新 ' + new Date(L.updatedAt).toLocaleDateString('zh-TW'), ltPages(L) + ' 頁'].filter(Boolean).map(esc).join('　·　')}</div></div></div>`;
+      <div class="s">${[ltPeople(L.receivers).names && '致 ' + ltPeople(L.receivers).names, c && c.title, L.sentDate ? '寄出 ' + dlabel(L.sentDate) : '更新 ' + new Date(L.updatedAt).toLocaleDateString('zh-TW'), L.fmt === 'firm' ? '律師函（信箋）' : '存證信函 ' + ltPages(L) + ' 頁'].filter(Boolean).map(esc).join('　·　')}</div></div></div>`;
   }
   function newLetterDialog(caseId) {
     formDialog({
-      title: '撰寫存證信函', saveText: '建立',
+      title: '撰寫存證信函／律師函', saveText: '建立', wide: true,
       body: `${F.sel('caseId', '案件', caseOpts('（不連結案件）'), caseId || '', { full: true })}
+        <div class="small muted" style="grid-column:1/-1;margin:6px 0 0">律師函（事務所信箋格式：主旨、說明，可寄掛號或 Email）</div>
+        <div class="tpl-grid">${Object.entries(LF_TPL).map(([k, t]) => `<label><input type="radio" name="tpl" value="${k}">${t.n.replace('律師函：', '')}</label>`).join('')}</div>
+        <div class="small muted" style="grid-column:1/-1;margin:6px 0 0">存證信函（郵局 10 行 × 20 格格式）</div>
         <div class="tpl-grid">${Object.entries(LT_TPL).map(([k, t], i) => `<label><input type="radio" name="tpl" value="${k}" ${i === 0 ? 'checked' : ''}>${t.n}</label>`).join('')}</div>
-        <p class="small muted" style="grid-column:1/-1;margin:0">選擇案件會自動帶入：委任人為寄件人、對造為收件人；「律師函」以事務所律師為寄件人。</p>`,
+        <p class="small muted" style="grid-column:1/-1;margin:0">選擇案件會自動帶入：委任人為寄件人、對造為收件人；律師函以事務所律師為發函人。兩種格式可隨時在「寄件資料 → 格式」切換。</p>`,
       onSave(d) { location.hash = '#/letter/' + makeLetter(d.tpl, d.caseId).id; },
     });
   }
   function makeLetter(k, caseId) {
+    const c0 = caseId && DB.get('case', caseId); const st0 = S.get();
+    if (LF_TPL[k]) {
+      const t = LF_TPL[k]; const fill = (x) => x.replace(/\{委任人\}/g, (c0 && c0.client) || '○○○').replace(/\{N\}/g, '7');
+      return DB.put('letter', { tpl: k, fmt: 'firm', title: t.n, caseId: caseId || '', status: 'draft',
+        senders: [{ name: `${st0.firm ? st0.firm + '　' : ''}${lawyerName((c0 && c0.ourLawyer) || st0.lawyer || '○○○')}`, addr: st0.firmAddr || '' }],
+        receivers: [{ name: (c0 && c0.opponent) || '', addr: '' }], cc: c0 && c0.client ? [{ name: c0.client, addr: '' }] : [], subject: fill(t.subject), body: fill(t.body), hang: true, replyDays: 7, letterDate: today() });
+    }
     const t = LT_TPL[k] || LT_TPL.blank; const c = caseId && DB.get('case', caseId); const st = S.get();
     const senders = t.lawyer
       ? [{ name: `${st.firm ? st.firm + '　' : ''}${lawyerName((c && c.ourLawyer) || st.lawyer || '○○○')}`, addr: st.firmAddr || '' }]
@@ -1561,7 +1773,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     return DB.put('letter', { tpl: k, title: t.n, caseId: caseId || '', status: 'draft', senders, receivers: [{ name: (c && c.opponent) || '', addr: '' }], cc: [], body, hang: true, replyDays: 7 });
   }
   function pageLetters(q) {
-    setTitle('存證信函', `<button class="btn primary" data-act="newLetter">＋ 撰寫存證信函</button>`);
+    setTitle('存證信函・律師函', `<button class="btn primary" data-act="newLetter">＋ 撰寫信函</button>`);
     const st = q.get('s') || 'all';
     const list = DB.all('letter').filter((L) => st === 'all' || L.status === st).sort((a, b) => b.updatedAt - a.updatedAt);
     const seg = [['all', '全部'], ...Object.entries(LT_STATUS).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button class="${k === st ? 'on' : ''}" data-act="go" data-h="#/letters?s=${k}">${n}</button>`).join('');
@@ -1584,13 +1796,14 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     <div class="ed ${pv ? '' : 'nopv'}" data-tab="${tab}" id="ed">
       <div class="ed-meta">
         <div class="sect"><b>信函</b>
+          ${F.sel('fmt', '格式', [['post', '存證信函（郵局格式）'], ['firm', '律師函（事務所信箋）']], L.fmt || 'post')}
           ${F.text('title', '名稱（內部用）', L.title)}
           ${F.sel('caseId', '案件', caseOpts('（不連結案件）'), L.caseId)}
           ${F.sel('status', '狀態', Object.entries(LT_STATUS).map(([k, v]) => [k, v[0]]), L.status)}
-          ${F.text('sentDate', '交寄日', L.sentDate, { type: 'date' })}
-          ${F.text('postOffice', '郵局', L.postOffice, { ph: '臺北○○' })}
-          ${F.text('postNo', '存證號碼', L.postNo)}
+          ${F.text('sentDate', L.fmt === 'firm' ? '寄出日（掛號／Email）' : '交寄日', L.sentDate, { type: 'date' })}
+          ${L.fmt === 'firm' ? '' : `${F.text('postOffice', '郵局', L.postOffice, { ph: '臺北○○' })}${F.text('postNo', '存證號碼', L.postNo)}`}
           ${F.text('attach', '附件張數', L.attach, { inputmode: 'numeric' })}
+          ${L.fmt === 'firm' ? `${F.text('letterDate', '發文日期', L.letterDate || today(), { type: 'date' })}${F.text('refNo', '發文字號', L.refNo, { ph: '例：115律字第0012號' })}${F.area('subject', '主旨', L.subject, { rows: 3 })}` : ''}
           ${F.text('replyDays', '催告期間（函到 N 日內）', L.replyDays, { type: 'number' })}
           <button class="btn sm" data-act="ltDeadline">加入回覆期限到行事曆</button></div>
         <div class="sect"><b>一、寄件人</b>${personRows('senders', L.senders || [])}</div>
@@ -1615,6 +1828,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     const id = ltState.id; const body = $('#body', ed);
     const info = () => {
       const L = DB.get('letter', id); if (!L) return;
+      if (L.fmt === 'firm') { $('#ltInfo', ed).textContent = `${[...body.value.replace(/\s/g, '')].length} 字`; $('#ltPos', ed).textContent = ''; return; }
       const n = [...FW(body.value.replace(/\s/g, ''))].length;
       $('#ltInfo', ed).textContent = `${n} 字・${ltPages(L)} 頁`;
       const rows = gridRows(body.value.slice(0, body.selectionStart), $('#ltHang', ed).checked);
@@ -1623,8 +1837,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     };
     const doSave = () => {
       const L = DB.get('letter', id); if (!L || !ed.isConnected) return;
-      $$('.ed-meta .f input, .ed-meta .f select', ed).forEach((el) => { if (el.name) L[el.name] = el.value; });
+      const fmt0 = L.fmt || 'post';
+      $$('.ed-meta .f input, .ed-meta .f select, .ed-meta .f textarea', ed).forEach((el) => { if (el.name) L[el.name] = el.value; });
       L.replyDays = L.replyDays === '' ? '' : +L.replyDays;
+      if ((L.fmt || 'post') !== fmt0) { if (L.fmt === 'firm' && !L.letterDate) L.letterDate = today(); DB.put('letter', L); window.__flushBrief = null; render(); return; }
       ['senders', 'receivers', 'cc'].forEach((k) => { L[k] = $$(`[data-plist="${k}"] .party-row`, ed).map((r) => ({ name: $('[data-p=name]', r).value, addr: $('[data-p=addr]', r).value })).filter((p) => p.name || p.addr); });
       L.body = body.value; L.hang = $('#ltHang', ed).checked;
       DB.put('letter', L);
@@ -1656,10 +1872,257 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     fitPv(); info();
   }
   function letterDoc(L) {
+    if (L.fmt === 'firm') {
+      const css2 = `body{font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:13pt;line-height:1.8}h1{text-align:center;font-size:20pt;letter-spacing:.4em}p{margin:0}.lf-firm{text-align:center;font-size:18pt;font-weight:bold}.lf-contact{text-align:center;font-size:10pt;border-bottom:2px solid #000;padding-bottom:4pt}table{border-collapse:collapse}td{padding:1pt 4pt;vertical-align:top}td.k{width:5em}.lf-sign{text-align:right;margin-top:24pt}`;
+      return download(`律師函-${L.title}.doc`, `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm 2cm 2cm 2.5cm}${css2}</style></head><body>${firmLetterHTML(L)}</body></html>`, 'application/msword');
+    }
     const css = `body{font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:12pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:1pt 3pt;vertical-align:middle}.lt-grid td{width:4.6%;height:20pt;text-align:center;font-size:15pt}.lt-grid th{font-size:8pt;font-weight:normal}.lt-top{text-align:center;font-size:16pt}.lt-memo,.lt-note,.lt-pg{font-size:8pt}.lt-foot{font-size:10pt;margin:4pt 0}.pre{white-space:pre-wrap}`;
     const inner = letterHTML(L).replace(/<\/div>\s*<div class="paper letter">/g, '</div><br clear="all" style="page-break-before:always"><div class="paper letter">');
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:1.5cm 1.5cm 1.5cm 2cm}${css}</style></head><body>${inner}</body></html>`;
     download(`存證信函-${L.title}.doc`, html, 'application/msword');
+  }
+
+  /* ================================================================== *
+   * 契約範本
+   * ================================================================== */
+  const CT_TPL = {
+    engage: { g: '律師業務', n: '委任契約書（訴訟／非訟委任）', roles: ['甲方（委任人）', '乙方（受任律師）'], lawyerSide: 1,
+      intro: '甲方委任乙方處理後開法律事務，雙方同意訂立本契約，條款如下：',
+      body: '第一條　委任事項\n甲方委任乙方處理{案由}事件（下稱本件），委任範圍為○○法院第○審（含○○程序），不含上訴審、強制執行及其他程序。\n第二條　報酬\n一、本件律師報酬為新臺幣（下同）○元（未稅），甲方應於簽訂本契約時給付。\n二、前項報酬不因本件之勝敗、和解、撤回或調解成立而增減。\n第三條　費用\n裁判費、鑑定費、謄本費、交通費及其他必要費用，由甲方另行負擔；乙方代墊者，甲方應於收到通知後七日內償還。\n第四條　雙方義務\n一、乙方應依法令及律師倫理規範，忠實、勤勉處理委任事務，並適時向甲方報告處理進度。\n二、甲方應據實提供事實及證據資料，並配合出庭或製作文書。\n第五條　保密\n乙方對於因處理本件而知悉之甲方秘密，負保密義務；本契約終止後亦同。\n第六條　契約終止\n一、雙方得依民法第549條規定隨時終止本契約。\n二、本契約終止時，已收取之報酬按已處理事務之程度結算，如有溢收，乙方應返還。\n第七條　其他\n本契約未盡事宜，依民法委任相關規定及律師倫理規範辦理。本契約一式二份，雙方各執一份為憑。' },
+    retainer: { g: '律師業務', n: '法律顧問契約書', roles: ['甲方（聘任人）', '乙方（法律顧問）'], lawyerSide: 1,
+      intro: '甲方聘請乙方擔任常年法律顧問，雙方同意訂立本契約，條款如下：',
+      body: '第一條　聘任期間\n自{起日}起至{迄日}止。期滿前一個月內，雙方未以書面表示不續約者，本契約以同一條件延長一年。\n第二條　服務範圍\n{服務範圍}\n第三條　服務時數\n一、乙方每{週期}提供法律服務以{時數}小時為限，未使用之時數不累計至下期。\n二、超過約定時數之部分，按每小時新臺幣{超時費率}元計費，乙方應於每期結束後檢附服務時數報表請款。\n第四條　顧問費\n甲方應{計收}給付乙方顧問費新臺幣{顧問費}元（未稅），於每期開始後十日內給付。\n第五條　不包含之事項\n訴訟、仲裁、調解及其他爭訟程序之代理，及須出具法律意見書之案件，不在本契約服務範圍內，由雙方另行約定委任報酬。\n第六條　保密及利益衝突\n一、乙方對於因提供服務而知悉之甲方營業秘密及個人資料，負保密義務；本契約終止後亦同。\n二、乙方承接與甲方有利益衝突之案件前，應依律師倫理規範辦理。\n第七條　終止\n任一方得於一個月前以書面通知他方終止本契約；已給付之顧問費按實際期間比例結算。\n第八條　其他\n本契約一式二份，雙方各執一份為憑。' },
+    settle: { g: '和解', n: '和解書（民事）', roles: ['甲方', '乙方'],
+      intro: '緣甲乙雙方間因{案由}事件（{案號}）涉訟，茲經雙方協商，同意和解，條件如下：',
+      body: '第一條　和解金額\n乙方同意給付甲方新臺幣（下同）○元，於○年○月○日前匯入甲方指定帳戶（○○銀行○○分行，帳號○○○），以代全部之給付。\n第二條　撤回訴訟\n甲方應於收足前條款項後七日內，具狀撤回對乙方之訴訟（含刑事告訴），並聲請退還裁判費。\n第三條　拋棄其餘請求\n雙方就本件事實，除本和解書所載外，拋棄其餘民事請求權，不得再為任何主張。\n第四條　違約\n乙方未依第一條給付者，視為全部到期，甲方得就未給付部分另加計懲罰性違約金○元請求，並得逕行聲請強制執行。\n第五條　保密\n雙方對本和解內容負保密義務，非經他方同意不得對第三人揭露，但依法令應揭露者不在此限。\n第六條　其他\n本和解書一式○份，雙方各執一份為憑。' },
+    labor_settle: { g: '勞動', n: '勞資和解書（合意終止勞動契約）', roles: ['甲方（雇主）', '乙方（勞工）'],
+      intro: '甲乙雙方同意合意終止勞動契約，並就相關權利義務和解如下：',
+      body: '第一條　契約終止\n雙方同意乙方之勞動契約於○年○月○日合意終止，乙方最後工作日為○年○月○日。\n第二條　給付內容\n一、甲方同意給付乙方下列款項合計新臺幣（下同）○元，於○年○月○日前匯入乙方薪資帳戶：\n（一）○月份工資○元。\n（二）特別休假未休工資○元。\n（三）資遣費（或離職補償金）○元。\n二、甲方應依法提繳勞工退休金至乙方退休金個人專戶至終止日止。\n第三條　離職證明\n甲方應於終止日起七日內，依勞動基準法第19條發給乙方服務證明書，並依就業保險法相關規定開立非自願離職證明書（如適用）。\n第四條　保險\n甲方應於終止日辦理乙方勞工保險、就業保險及全民健康保險退保。\n第五條　拋棄其他請求\n除本和解書所載外，雙方就勞動契約所生之權利，互不再為其他請求；乙方並同意撤回已提出之勞資爭議調解／勞動調解聲請。\n第六條　保密及不貶損\n雙方對本和解書內容負保密義務，並不得為貶損他方名譽之言論。\n第七條　其他\n本和解書一式二份，雙方各執一份為憑。' },
+    labor: { g: '勞動', n: '勞動契約書', roles: ['甲方（雇主）', '乙方（勞工）'],
+      intro: '甲方僱用乙方，雙方同意依勞動基準法訂立本契約，條款如下：',
+      body: '第一條　契約期間\n本契約自○年○月○日起生效，為不定期契約。試用期間○個月，試用期間之權利義務依勞動基準法辦理。\n第二條　工作內容及地點\n乙方擔任○○職務，工作地點為○○。甲方調動乙方工作，應符合勞動基準法第10條之1規定。\n第三條　工作時間\n一、每日正常工作時間8小時，每週不超過40小時；工作時間為○時至○時，休息時間為○時至○時。\n二、延長工作時間，依勞動基準法第24條、第32條規定給付加班費或經乙方同意補休。\n第四條　工資\n一、每月工資新臺幣○元，於次月○日前給付。\n二、甲方應依勞工退休金條例按月提繳乙方工資百分之六至個人退休金專戶。\n第五條　休假\n例假、休息日、國定假日、特別休假及請假，依勞動基準法及勞工請假規則辦理。\n第六條　保密\n乙方對於任職期間所知悉甲方之營業秘密負保密義務，離職後亦同。\n第七條　契約終止\n契約之終止、預告期間及資遣費，依勞動基準法第11條至第18條及勞工退休金條例辦理。\n第八條　其他\n本契約未盡事宜，依勞動基準法及相關法令與甲方工作規則辦理。本契約一式二份，雙方各執一份為憑。' },
+    nda: { g: '商務', n: '保密協議書', roles: ['甲方（揭露方）', '乙方（接收方）'],
+      intro: '甲乙雙方為評估○○合作事宜（下稱本目的），乙方將自甲方取得機密資訊，雙方同意訂立本協議，條款如下：',
+      body: '第一條　機密資訊\n本協議所稱機密資訊，指甲方以書面、口頭、電子或其他方式揭露予乙方之技術、營業、財務、客戶及其他一切非公開資訊，不論是否標示為機密。\n第二條　除外\n下列資訊不屬機密資訊：\n一、揭露時已為公眾所知，或非因乙方違約而成為公眾所知者。\n二、乙方於揭露前已合法持有者。\n三、乙方自有權揭露之第三人合法取得者。\n四、依法令或法院命令應揭露者，但乙方應事先通知甲方。\n第三條　保密義務\n乙方僅得為本目的使用機密資訊，並僅得揭露予為本目的而有知悉必要之員工及顧問，且應使其負擔同等保密義務。\n第四條　返還及銷毀\n甲方請求時或本目的終止時，乙方應返還或銷毀全部機密資訊及其複本，並以書面證明。\n第五條　期間\n本協議有效期間為○年；保密義務於本協議終止後○年內仍繼續有效。\n第六條　違約責任\n乙方違反本協議者，應賠償甲方因此所受之一切損害，並給付懲罰性違約金新臺幣○元；甲方並得請求排除或防止侵害。\n第七條　準據法及管轄\n本協議以中華民國法律為準據法，雙方合意以臺灣臺北地方法院為第一審管轄法院。' },
+    loan: { g: '民事', n: '借款契約書', roles: ['甲方（貸與人）', '乙方（借用人）'],
+      intro: '甲乙雙方同意訂立借款契約，條款如下：',
+      body: '第一條　借款金額及交付\n甲方貸與乙方新臺幣（下同）○元，於本契約簽訂日以匯款方式交付乙方指定帳戶，乙方確認已如數收受。\n第二條　借款期間\n自○年○月○日起至○年○月○日止。\n第三條　利息\n按週年利率百分之○計算，於每月○日給付（約定利率不得超過民法第205條規定）。\n第四條　清償\n乙方應於借款期間屆滿時一次清償本金（或按月攤還本息○元）。\n第五條　期限利益喪失\n乙方有遲延給付本息達○期、或受強制執行、或聲請破產、清算、更生等情事，全部借款視為到期。\n第六條　擔保\n乙方同意簽發同額本票乙紙交甲方收執（或由○○○擔任連帶保證人）。\n第七條　管轄\n因本契約涉訟時，雙方合意以○○地方法院為第一審管轄法院。' },
+    lease: { g: '民事', n: '租賃契約書（非住宅簡式）', roles: ['甲方（出租人）', '乙方（承租人）'],
+      intro: '甲乙雙方同意就後開租賃標的訂立租賃契約，條款如下（住宅租賃請依內政部「住宅租賃定型化契約應記載及不得記載事項」辦理）：',
+      body: '第一條　租賃標的\n坐落○○市○○區○○路○號○樓，面積約○平方公尺，用途：○○。\n第二條　租賃期間\n自○年○月○日起至○年○月○日止。\n第三條　租金\n每月租金新臺幣（下同）○元（含／不含稅），乙方應於每月○日前匯入甲方指定帳戶。\n第四條　押租金\n乙方應於簽約時交付押租金○元（不得超過二個月租金總額），租期屆滿乙方返還租賃標的並結清費用後，甲方應無息返還。\n第五條　使用及修繕\n一、乙方應以善良管理人之注意使用租賃標的，非經甲方書面同意不得轉租或變更用途。\n二、租賃標的之修繕依民法第429條規定，由甲方負擔，但因乙方可歸責事由所致者，由乙方負擔。\n第六條　稅費\n房屋稅、地價稅由甲方負擔；水電、瓦斯、管理費由乙方負擔。\n第七條　終止\n乙方遲付租金達二個月之額，經甲方定相當期限催告仍不支付者，甲方得依民法第440條終止契約。\n第八條　返還\n租期屆滿或契約終止時，乙方應回復原狀返還租賃標的；逾期未返還者，應按日給付相當於月租金○分之一之違約金。' },
+    sale: { g: '商務', n: '買賣契約書', roles: ['甲方（出賣人）', '乙方（買受人）'],
+      intro: '甲乙雙方同意就下列標的物訂立買賣契約，條款如下：',
+      body: '第一條　標的物\n品名：○○；規格：○○；數量：○○。\n第二條　價金及付款\n總價新臺幣（下同）○元（含稅）。乙方應於簽約時給付○%，於驗收合格後○日內給付其餘價金。\n第三條　交付\n甲方應於○年○月○日前將標的物運送至○○交付乙方，運費及運送中之危險由甲方負擔。\n第四條　驗收\n乙方應於收受後○日內驗收；不合格者，甲方應於○日內更換或修補。\n第五條　瑕疵擔保\n甲方保證標的物無權利及物之瑕疵，保固期間為驗收合格後○個月。\n第六條　遲延\n甲方遲延交付者，每逾一日按總價千分之○計付違約金，最高以總價百分之○為限。\n第七條　解除\n任一方違約，經他方定相當期限催告仍不履行者，他方得解除契約並請求損害賠償。\n第八條　管轄\n因本契約涉訟時，雙方合意以○○地方法院為第一審管轄法院。' },
+    work: { g: '商務', n: '承攬契約書', roles: ['甲方（定作人）', '乙方（承攬人）'],
+      intro: '甲方委由乙方完成後開工作，雙方同意訂立承攬契約，條款如下：',
+      body: '第一條　工作內容\n○○（詳附件規格書）。\n第二條　工作期限\n乙方應於○年○月○日開工，○年○月○日前完成並交付。\n第三條　報酬及給付\n承攬報酬總價新臺幣（下同）○元（含稅），依下列方式給付：\n一、簽約後給付○%。\n二、完工驗收合格後給付○%。\n第四條　變更\n甲方變更工作內容者，應以書面為之，報酬及期限由雙方另行議定。\n第五條　驗收及保固\n一、乙方完工後應通知甲方驗收，甲方應於○日內完成驗收。\n二、保固期間為驗收合格後○年，期間內之瑕疵乙方應無償修補。\n第六條　遲延\n乙方逾期完工者，每逾一日按總價千分之○計付違約金，最高以總價百分之二十為限。\n第七條　智慧財產權\n乙方因本契約完成之工作成果，其著作財產權於甲方付清報酬時歸屬甲方。\n第八條　管轄\n因本契約涉訟時，雙方合意以○○地方法院為第一審管轄法院。' },
+    poa: { g: '民事', n: '授權書（委託書）', roles: ['授權人', '被授權人'], single: true,
+      intro: '立授權書人茲授權被授權人代為處理下列事項：',
+      body: '一、授權事項：\n（一）\n（二）\n二、授權期間：自○年○月○日起至○年○月○日止。\n三、被授權人於授權範圍內所為之行為，授權人均予承認，並負其法律上之責任。' },
+    blank: { g: '其他', n: '空白契約', roles: ['甲方', '乙方'], intro: '甲乙雙方同意訂立本契約，條款如下：', body: '第一條　\n第二條　\n第三條　' },
+  };
+  const CT_STATUS = { draft: ['草稿', 'b-warn'], final: ['定稿', 'b-hearing'], signed: ['已簽署', 'b-ok'] };
+  const ARTICLE_RE = /^第([一二三四五六七八九十百零〇]+|\d+)條/;
+  function cnNum(n) {
+    const d = '零一二三四五六七八九';
+    if (n < 10) return d[n];
+    if (n < 20) return '十' + (n % 10 ? d[n % 10] : '');
+    if (n < 100) return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : '');
+    return String(n);
+  }
+  function renumberArticles(text) {
+    let n = 0;
+    return String(text || '').split('\n').map((l) => (ARTICLE_RE.test(l) ? l.replace(ARTICLE_RE, () => `第${cnNum(++n)}條`) : l)).join('\n');
+  }
+  function contractFill(text, ctx) {
+    return String(text || '').replace(/\{([^{}]+)\}/g, (m, k) => (ctx[k] !== undefined && ctx[k] !== '' ? ctx[k] : '○○'));
+  }
+  function contractCtx(caseId, retId) {
+    const c = caseId && DB.get('case', caseId); const r = retId && DB.get('retainer', retId); const st = S.get();
+    return {
+      案由: c ? c.title : '', 案號: c ? caseNo(c) : '',
+      起日: r ? roc(r.start) : '', 迄日: r ? roc(r.end) : '', 服務範圍: r ? r.scope : '',
+      週期: r ? ({ month: '月', quarter: '季', half: '半年', year: '年', contract: '合約期間' })[r.quotaCycle] : '', 時數: r && r.quotaHours ? r.quotaHours : '',
+      超時費率: r && r.overRate ? money(r.overRate) : '', 顧問費: r && r.fee ? money(r.fee) : '', 計收: r ? CYCLE_N[r.feeCycle] || '' : '',
+      事務所: st.firm || '', 律師: lawyerName(st.lawyer || '○○○'),
+    };
+  }
+  function makeContract(k, caseId, retId) {
+    const t = CT_TPL[k] || CT_TPL.blank; const c = caseId && DB.get('case', caseId); const r = retId && DB.get('retainer', retId); const st = S.get();
+    const ctx = contractCtx(caseId, retId);
+    const lawyerP = { name: `${lawyerName((c && c.ourLawyer) || st.lawyer || '○○○')}${st.firm ? '（' + st.firm + '）' : ''}`, rep: '', idno: '', addr: st.firmAddr || '' };
+    const parties = t.roles.map((role, i) => {
+      if (t.lawyerSide === i) return { role, ...lawyerP };
+      if (i === 0) return { role, name: (r && r.client) || (c && c.client) || '', rep: '', idno: (r && r.taxId) || '', addr: (r && r.address) || '' };
+      return { role, name: (c && c.opponent) || '', rep: '', idno: '', addr: '' };
+    });
+    return DB.put('contract', { tpl: k, title: t.n.replace(/（.*）$/, ''), caseId: caseId || '', retainerId: retId || '', status: 'draft', parties,
+      intro: contractFill(t.intro, ctx), body: contractFill(t.body, ctx), date: today(), single: !!t.single, copies: t.single ? '' : 2 });
+  }
+  function contractHTML(x) {
+    const short = (role) => role.replace(/（.*）$/, '');
+    const head = x.single
+      ? `<p class="ct-parties">${x.parties.map((p) => `${esc(p.role)}：${esc(p.name || '　　　　')}`).join('<br>')}</p>`
+      : `<p class="ct-parties">立契約書人　${x.parties.map((p) => `${esc(short(p.role))}：${esc(p.name || '　　　　　　')}（以下簡稱${esc(short(p.role))}）`).join('<br>　　　　　　')}</p>`;
+    let body = ''; let cur = -1;
+    String(x.body || '').split('\n').forEach((line) => {
+      const raw = line.replace(/\s+$/, '');
+      if (!raw.trim()) { body += '<p class="blank"></p>'; return; }
+      if (ARTICLE_RE.test(raw)) { cur = -1; body += `<p class="ct-art">${esc(raw)}</p>`; return; }
+      const t = raw.replace(/^[ 　]+/, ''); const i = LV.findIndex((l) => l.re.test(t));
+      if (i >= 0) { cur = i; body += `<p style="padding-left:${LV[i].pl}em;text-indent:${LV[i].ti}em">${esc(t)}</p>`; return; }
+      body += `<p style="${cur >= 0 ? `padding-left:${LV[cur].pl}em` : 'padding-left:0'}">${esc(t)}</p>`;
+    });
+    const dp = x.date ? x.date.split('-').map(Number) : null;
+    const sign = x.parties.map((p) => `<div class="ct-sign"><p><b>${esc(short(p.role))}</b>：${esc(p.name || '')}　　　　（簽章）</p>
+      ${p.rep ? `<p>代表人／法定代理人：${esc(p.rep)}　　　　（簽章）</p>` : ''}<p>統一編號／身分證字號：${esc(p.idno || '')}</p><p>地址：${esc(p.addr || '')}</p></div>`).join('');
+    return `<div class="paper contract"><h1>${esc(x.title)}</h1>${head}
+      ${x.intro ? `<p class="ct-intro">${esc(x.intro)}</p>` : ''}${body}
+      ${x.copies && !/一式/.test(x.body) ? `<p class="ct-intro" style="margin-top:6pt">本契約一式${cnNum(+x.copies || 2)}份，由雙方各執一份為憑。</p>`.replace('由雙方各執一份為憑。', x.parties.length > 2 ? '由各方各執一份為憑。' : '由雙方各執一份為憑。') : ''}
+      <div class="ct-signs">${sign}</div>
+      <div class="date"><span>中</span><span>華</span><span>民</span><span>國</span><span>${dp ? dp[0] - 1911 : ''}</span><span>年</span><span>${dp ? dp[1] : ''}</span><span>月</span><span>${dp ? dp[2] : ''}</span><span>日</span></div></div>`;
+  }
+  function contractItem(x) {
+    const c = x.caseId && DB.get('case', x.caseId); const r = x.retainerId && DB.get('retainer', x.retainerId);
+    const [sn, sc] = CT_STATUS[x.status] || CT_STATUS.draft;
+    return `<div class="item clickable" data-act="go" data-h="#/contract/${x.id}"><div class="main-col">
+      <div class="t">${esc(x.title)} <span class="badge ${sc}">${sn}</span></div>
+      <div class="s">${[x.parties.map((p) => p.name).filter(Boolean).join('／'), c && c.title, r && '顧問：' + r.client, '更新 ' + new Date(x.updatedAt).toLocaleDateString('zh-TW')].filter(Boolean).map(esc).join('　·　')}</div></div></div>`;
+  }
+  function newContractDialog(caseId, retId) {
+    const groups = [...new Set(Object.values(CT_TPL).map((t) => t.g))];
+    formDialog({
+      title: '新增契約', saveText: '建立', wide: true,
+      body: `${F.sel('caseId', '案件', caseOpts('（不連結案件）'), caseId || '')}
+        ${F.sel('retainerId', '顧問客戶', retOpts('（不連結）'), retId || '')}
+        ${groups.map((g) => `<div class="small muted" style="grid-column:1/-1;margin:8px 0 0">${g}</div><div class="tpl-grid">${Object.entries(CT_TPL).filter(([, t]) => t.g === g).map(([k, t]) => `<label><input type="radio" name="tpl" value="${k}" ${k === (retId ? 'retainer' : 'engage') ? 'checked' : ''}>${t.n}</label>`).join('')}</div>`).join('')}
+        <p class="small muted" style="grid-column:1/-1;margin:0">自動帶入：案件的委任人、對造、案由與案號；顧問客戶的名稱、統編、地址、聘期、時數、費率與服務範圍；事務所與律師資料。</p>`,
+      onSave(d) { location.hash = '#/contract/' + makeContract(d.tpl, d.caseId, d.retainerId).id; },
+    });
+  }
+  function pageContracts(q) {
+    setTitle('契約', `<button class="btn primary" data-act="newContract">＋ 新增契約</button>`);
+    const st = q.get('s') || 'all';
+    const list = DB.all('contract').filter((x) => st === 'all' || x.status === st).sort((a, b) => b.updatedAt - a.updatedAt);
+    const seg = [['all', '全部'], ...Object.entries(CT_STATUS).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button class="${k === st ? 'on' : ''}" data-act="go" data-h="#/contracts?s=${k}">${n}</button>`).join('');
+    return `<div class="toolbar"><div class="seg">${seg}</div></div>
+      <div class="card"><div class="list">${list.map(contractItem).join('') || `<div class="empty">尚無契約。範本：${Object.values(CT_TPL).map((t) => t.n).join('、')}。<br>條文以「第一條」開頭自動編排，可一鍵重新編號；列印／PDF 或下載 Word。</div>`}</div></div>`;
+  }
+  let ctState = null;
+  const ctPartyRows = (list) => `<div id="ctParties">${list.map((p, i) => `<div class="party-row ct-row" data-i="${i}">
+      <input type="text" data-p="role" value="${esc(p.role)}" placeholder="地位（甲方）"><input type="text" data-p="name" value="${esc(p.name)}" placeholder="姓名／公司名稱"><button class="x" data-act="ctDelP" data-i="${i}">×</button>
+      <input type="text" data-p="rep" value="${esc(p.rep || '')}" placeholder="代表人／法定代理人" style="grid-column:1/-1"><input type="text" data-p="idno" value="${esc(p.idno || '')}" placeholder="統一編號／身分證字號" style="grid-column:1/-1">
+      <input type="text" data-p="addr" value="${esc(p.addr || '')}" placeholder="地址" style="grid-column:1/-1"></div>`).join('')}</div><button class="btn sm" data-act="ctAddP">＋ 新增當事人</button>`;
+  function pageContract(id) {
+    const x = DB.get('contract', id);
+    if (!x) return notFound();
+    setTitle(x.title, `<button class="btn" data-act="togglePv">預覽</button>
+      <button class="btn" data-act="contractDoc">下載 Word</button>
+      <button class="btn primary" data-act="contractPrint">列印／PDF</button>
+      <button class="btn danger" data-act="delContract">刪除</button>`);
+    const tab = (ctState && ctState.id === id && ctState.tab) || 'text';
+    ctState = { id, tab }; edState = ctState;
+    const pv = Store.get('s:pv', true);
+    return `<div class="ed-tabs seg"><button data-act="edTab" data-t="meta" class="${tab === 'meta' ? 'on' : ''}">契約資料</button><button data-act="edTab" data-t="text" class="${tab === 'text' ? 'on' : ''}">條文</button><button data-act="edTab" data-t="pv" class="${tab === 'pv' ? 'on' : ''}">預覽</button></div>
+    <div class="ed ${pv ? '' : 'nopv'}" data-tab="${tab}" id="ed">
+      <div class="ed-meta">
+        <div class="sect"><b>契約</b>
+          ${F.text('title', '契約名稱', x.title)}
+          ${F.sel('status', '狀態', Object.entries(CT_STATUS).map(([k, v]) => [k, v[0]]), x.status)}
+          ${F.sel('caseId', '案件', caseOpts('（不連結案件）'), x.caseId)}
+          ${F.sel('retainerId', '顧問客戶', retOpts('（不連結）'), x.retainerId)}
+          ${F.text('date', '簽約日', x.date, { type: 'date' })}
+          ${F.text('copies', '份數（空白則不印）', x.copies, { type: 'number' })}</div>
+        <div class="sect"><b>當事人</b>${ctPartyRows(x.parties)}</div>
+        <div class="sect"><b>前言</b><textarea id="ctIntro" rows="3" style="width:100%">${esc(x.intro || '')}</textarea></div>
+      </div>
+      <div class="ed-text">
+        <div class="ed-tools">
+          <button data-cins="art">＋ 條</button><button data-cins="1">一、</button><button data-cins="2">（一）</button>
+          ${['新臺幣○元', '○年○月○日', '甲方', '乙方', '違約金', '合意以○○地方法院為第一審管轄法院。'].map((v) => `<button data-cins="t" data-v="${v}">${v}</button>`).join('')}
+          <button data-act="ctRenumber">條號重新編排</button>
+        </div>
+        <textarea id="body" spellcheck="false" placeholder="每一條以「第一條　標題」開頭，下一行寫內容；項款用 一、（一）。按「＋ 條」插入下一條。">${esc(x.body)}</textarea>
+      </div>
+      <div class="ed-pv" id="pv">${contractHTML(x)}</div>
+    </div>`;
+  }
+  function bindContractEditor() {
+    const ed = $('#ed'); if (!ed) return;
+    const id = ctState.id; const body = $('#body', ed);
+    const doSave = () => {
+      const x = DB.get('contract', id); if (!x || !ed.isConnected) return;
+      $$('.ed-meta .f input, .ed-meta .f select', ed).forEach((el) => { if (el.name) x[el.name] = el.value; });
+      x.parties = $$('#ctParties .party-row', ed).map((r) => ({ role: $('[data-p=role]', r).value, name: $('[data-p=name]', r).value, rep: $('[data-p=rep]', r).value, idno: $('[data-p=idno]', r).value, addr: $('[data-p=addr]', r).value }));
+      x.intro = $('#ctIntro', ed).value; x.body = body.value;
+      DB.put('contract', x);
+      $('#pageTitle').textContent = x.title;
+      $('#pv').innerHTML = contractHTML(x); fitPv();
+    };
+    const save = debounce(doSave, 350);
+    ed.addEventListener('input', save); ed.addEventListener('change', save);
+    $('.ed-tools', ed).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cins]'); if (!b) return;
+      e.preventDefault();
+      const k = b.dataset.cins; const pos = body.selectionStart; const v = body.value;
+      const nl = pos === 0 || v[pos - 1] === '\n' ? '' : '\n';
+      if (k === 'art') { const n = v.slice(0, pos).split('\n').filter((l) => ARTICLE_RE.test(l)).length + 1; insertAtCursor(body, `${nl}第${cnNum(n)}條　`); }
+      else insertAtCursor(body, k === 't' ? b.dataset.v : nl + nextLabel(+k - 1, v.slice(0, pos) + nl));
+      save();
+    });
+    body.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        const pos = body.selectionStart; const v = body.value;
+        const line = v.slice(v.lastIndexOf('\n', pos - 1) + 1, pos);
+        const i = LV.findIndex((l) => l.re.test(line));
+        if (i >= 0 && line.trim() !== line.match(LV[i].re)[0]) { e.preventDefault(); insertAtCursor(body, '\n' + nextLabel(i, v.slice(0, pos) + '\n')); save(); }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); doSave(); toast('已儲存'); }
+    });
+    window.__flushBrief = doSave;
+    fitPv();
+  }
+  function contractDoc(x) {
+    const css = `body{font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:13pt;line-height:1.8}h1{text-align:center;font-size:20pt;letter-spacing:.3em}p{margin:0;text-align:justify}.ct-art{font-weight:bold;margin-top:6pt}.ct-sign{margin-top:10pt}.ct-signs{margin-top:14pt}`;
+    const inner = contractHTML(x).replace(/<div class="date">([\s\S]*?)<\/div>/, (m, y) => `<p style="text-align:center;letter-spacing:.6em;margin-top:16pt">${y.replace(/<\/?span>/g, ' ')}</p>`);
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2.2cm 2cm 2.2cm 2.5cm}${css}</style></head><body>${inner}</body></html>`;
+    download(`${x.title}${x.parties[0] && x.parties[0].name ? '-' + x.parties[0].name : ''}.doc`, html, 'application/msword');
+  }
+
+  /* ================================================================== *
+   * 律師函（事務所信箋格式）
+   * ================================================================== */
+  const LF_TPL = {
+    lf_pay: { n: '律師函：催告給付款項', subject: '代委任人{委任人}函催　台端於函到{N}日內給付新臺幣○元，逾期將依法訴追，請查照。',
+      body: '一、本律師受{委任人}（下稱委任人）委任，代為函達如上旨。\n二、緣委任人與　台端於民國○年○月○日簽訂○○契約，約定　台端應於民國○年○月○日前給付新臺幣（下同）○元。詎屆期迄未給付，經委任人多次催討，仍置之不理。\n三、爰函請　台端於函到{N}日內，將上開款項匯入委任人指定帳戶（○○銀行○○分行，帳號○○），逾期委任人將依法訴追，並請求遲延利息及相關費用，勿謂言之不預。' },
+    lf_infringe: { n: '律師函：侵權警告（停止侵害）', subject: '代委任人{委任人}函知　台端立即停止侵害其○○權利之行為，並於函到{N}日內出面協商損害賠償事宜，請查照。',
+      body: '一、本律師受{委任人}（下稱委任人）委任，代為函達如上旨。\n二、委任人為○○之權利人（○○註冊第○號），依法享有專用權。\n三、經查　台端未經委任人同意，於○○販售／使用○○，已侵害委任人之權利，依○○法第○條規定，應負損害賠償責任，並涉有刑事責任。\n四、爰函請　台端立即停止前揭侵害行為、下架並銷毀侵權物品，並於函到{N}日內與本律師聯繫協商賠償事宜；逾期委任人將依法提出民事及刑事訴訟。' },
+    lf_terminate: { n: '律師函：終止（解除）契約通知', subject: '代委任人{委任人}函知　台端，兩造間○○契約業經委任人依法終止（解除），請查照。',
+      body: '一、本律師受{委任人}（下稱委任人）委任，代為函達如上旨。\n二、緣委任人與　台端於民國○年○月○日簽訂○○契約。\n三、詎　台端有○○之違約情事，經委任人於民國○年○月○日定期催告履行，迄未履行。\n四、爰依民法第254條（第○條）及契約第○條約定，以本函為終止（解除）契約之意思表示，並保留損害賠償請求權。' },
+    lf_labor: { n: '律師函：勞工請求資遣費等', subject: '代委任人{委任人}函請　貴公司於函到{N}日內給付資遣費、積欠工資等款項，請查照。',
+      body: '一、本律師受{委任人}（下稱委任人）委任，代為函達如上旨。\n二、委任人自民國○年○月○日起受僱於　貴公司，擔任○○，月平均工資新臺幣（下同）○元。\n三、　貴公司於民國○年○月○日依勞動基準法第11條第○款終止勞動契約，依勞工退休金條例第12條應給付資遣費○元，並應依勞動基準法第19條發給服務證明書、依就業保險法開立非自願離職證明書。\n四、另　貴公司積欠委任人○月份工資○元、特別休假未休工資○元。\n五、爰函請　貴公司於函到{N}日內給付上開款項並開立相關證明，逾期委任人將向主管機關申請勞資爭議調解或向法院聲請勞動調解。' },
+    lf_reply: { n: '律師函：回覆函', subject: '函復　台端民國○年○月○日函，請查照。',
+      body: '一、本律師受{委任人}（下稱委任人）委任，函復如上旨。\n二、　台端來函所述○○，與事實不符：\n（一）\n（二）\n三、委任人並無給付義務，台端如有爭執，請依法處理。' },
+  };
+  function firmLetterHTML(L) {
+    const st = S.get(); const dp = (L.letterDate || L.sentDate || today()).split('-').map(Number);
+    const R = (L.receivers || []).filter((p) => p.name || p.addr); const C = (L.cc || []).filter((p) => p.name || p.addr);
+    const sender = (L.senders && L.senders[0] && L.senders[0].name) || `${st.firm || ''}　${lawyerName(st.lawyer || '○○○')}`;
+    return `<div class="paper firmletter">
+      <div class="lf-head"><div class="lf-firm">${esc(st.firm || '○○法律事務所')}</div><div class="lf-contact">${esc([st.firmAddr, st.firmTel && '電話：' + st.firmTel].filter(Boolean).join('　'))}</div></div>
+      <h1>律　師　函</h1>
+      <table class="lf-meta">
+        <tr><td class="k">發文日期</td><td>中華民國${dp[0] - 1911}年${dp[1]}月${dp[2]}日</td></tr>
+        ${L.refNo ? `<tr><td class="k">發文字號</td><td>${esc(L.refNo)}</td></tr>` : ''}
+        <tr><td class="k">受　文　者</td><td>${R.map((p) => `${esc(p.name)}${p.addr ? `<span class="lf-addr">（${esc(p.addr)}）</span>` : ''}`).join('<br>') || '　'}</td></tr>
+        ${C.length ? `<tr><td class="k">副　　　本</td><td>${C.map((p) => `${esc(p.name)}${p.addr ? `<span class="lf-addr">（${esc(p.addr)}）</span>` : ''}`).join('<br>')}</td></tr>` : ''}
+        ${+L.attach ? `<tr><td class="k">附　　　件</td><td>${esc(L.attach)} 件</td></tr>` : ''}
+      </table>
+      <p class="lf-sub"><b>主旨：</b>${esc(L.subject || '')}</p>
+      <p class="lf-sub"><b>說明：</b></p>
+      <div class="lf-body">${renderBody(L.body).replace(/text-indent:2em/g, 'text-indent:0')}</div>
+      <div class="lf-sign"><p>${esc(sender).replace(/　/, '<br>')}</p><p class="lf-seal">（簽章）</p></div>
+    </div>`;
   }
 
   /* ================================================================== *
@@ -2069,6 +2532,11 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   function retainerForm(r = {}) {
     const isNew = !r.id;
     r = Object.assign({ start: today(), end: addDays(addMonths(today(), 12), -1), feeCycle: 'month', quotaCycle: 'month', quotaHours: 5, overRate: S.get().rate }, r);
+    setTimeout(() => {
+      const f = $('#modal form'); const box = $('#conflictBox'); if (!f || !box) return;
+      const run = () => { box.innerHTML = conflictHTML(conflictCheck([{ name: f.client.value, side: 'client' }], { retainerId: r.id })); };
+      f.client.addEventListener('input', run); run();
+    }, 0);
     formDialog({
       title: isNew ? '新增法律顧問客戶' : '編輯顧問合約', wide: true,
       body: `${F.text('client', '客戶名稱', r.client, { full: true, req: true, ph: '例：○○股份有限公司' })}
@@ -2086,7 +2554,8 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         ${F.text('overRate', '超時費率（元／時）', r.overRate, { inputmode: 'numeric' })}
         ${F.check('renewed', '已續約／不需到期提醒', r.renewed)}
         ${F.area('scope', '服務範圍', r.scope, { ph: '例：一般法律諮詢、契約審閱每月 5 件、律師函 2 件…' })}
-        ${F.area('notes', '備註', r.notes)}`,
+        ${F.area('notes', '備註', r.notes)}
+        <div class="full" id="conflictBox" style="grid-column:1/-1"></div>`,
       onSave(d) {
         if (!d.client) { toast('請輸入客戶名稱'); return false; }
         if (!isDate(d.start)) { toast('請輸入合約起日'); return false; }
@@ -2120,6 +2589,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     setTitle(r.client, `<button class="btn" data-act="editRet" data-id="${r.id}">編輯</button>
       <button class="btn" data-act="go" data-h="#/card/${r.id}">公會證書套印</button>
       <button class="btn" data-act="go" data-h="#/cert/${r.id}">顧問證書</button>
+      <button class="btn" data-act="newContract" data-ret="${r.id}">顧問契約</button>
       <button class="btn" data-act="timerStart" data-ret="${r.id}">⏱ 開始計時</button>
       <button class="btn primary" data-act="newTime" data-ret="${r.id}">＋ 記錄工時</button>`);
     const ps = periods(r).filter((p) => p.ps <= today()).reverse();
@@ -2340,7 +2810,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     const t = today();
     const sel = isDate(q.get('d')) ? q.get('d') : t;
     const ym = q.get('m') || sel.slice(0, 7);
-    setTitle('行事曆', `${icsImportBtn()}<button class="btn" data-act="icsAll">匯出到行事曆</button><button class="btn primary" data-act="newEv" data-date="${sel}">＋ 新增</button>`);
+    setTitle('行事曆', `${gState().calId ? '<button class="btn" data-act="gSync">⟳ Google 同步</button>' : ''}${icsImportBtn()}<button class="btn" data-act="icsAll">匯出到行事曆</button><button class="btn primary" data-act="newEv" data-date="${sel}">＋ 新增</button>`);
     const first = ym + '-01';
     const gridStart = addDays(first, -dow(first));
     const H = holidayMap(), W = workdaySet();
@@ -2373,38 +2843,61 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         ${upcoming.length ? `<div class="group-h">之後</div><div class="list">${upcoming.map((e) => evItem(e)).join('')}</div>` : ''}</div></div>`;
   }
 
-  let calcState = { rule: 'civ_appeal', base: today(), days: 20, deposit: false, travel: 0, caseId: '' };
+  let calcState = { rule: 'civ_appeal', base: today(), days: 20, serve: 'normal', travel: 0, caseId: '' };
+  let feeState = { kind: 'first', amount: '', raise: true, labor: false };
   function pageCalc(q) {
-    setTitle('期限計算');
+    setTitle('期限計算・裁判費');
     if (q.get('case')) calcState.caseId = q.get('case');
-    const r = RULES.find((x) => x.k === calcState.rule) || RULES[0];
-    const res = isDate(calcState.base) ? computeDeadline(calcState) : null;
+    const r = ruleOf(calcState.rule);
+    const unit = r.u || 'd';
+    const res = isDate(calcState.base) ? computeDeadline({ ...calcState, unit, plain: r.plain, baseLabel: r.b }) : null;
+    const groups = [...new Set(RULES.map((x) => x.g))];
+    const ruleSel = `<label class="f full"><span>期間種類</span><select name="rule">${groups.map((g) => `<optgroup label="${g}">${RULES.filter((x) => x.g === g).map((x) => `<option value="${x.k}" ${x.k === r.k ? 'selected' : ''}>${esc(x.n)}${isCustomRule(x) ? '' : `（${x.d}${x.u === 'm' ? '個月' : '日'}）`}</option>`).join('')}</optgroup>`).join('')}</select>${r.law ? `<span class="hint">${esc(r.law)}${r.note ? '：' + esc(r.note) : ''}</span>` : ''}</label>`;
+    const fr = courtFee(feeState); const fk = FEE_KINDS.find((x) => x[0] === feeState.kind) || FEE_KINDS[0];
+    const needAmt = ['first', 'appeal', 'mediation', 'promissory'].includes(feeState.kind);
     return `<div class="grid g2"><div class="card"><h2>法定期間計算</h2>
       <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px" id="calcForm">
-        ${F.sel('rule', '期間種類', RULES.map((x) => [x.k, `${x.n}（${x.d}日）`]), calcState.rule, { full: true, hint: r.law ? `${r.law}${r.note ? '：' + r.note : ''}` : '' })}
-        ${F.text('base', '送達日／起算基準日', calcState.base, { type: 'date' })}
-        ${F.text('days', '期間（日）', calcState.days, { type: 'number' })}
-        ${F.text('travel', '在途期間（日）', calcState.travel, { type: 'number', hint: '依「法院訴訟當事人在途期間標準」；委任律師住居法院所在地者通常不加計' })}
-        ${F.check('deposit', '寄存送達（經 10 日發生效力）', calcState.deposit)}
+        ${ruleSel}
+        ${F.text('base', r.b || '送達日／起算基準日', calcState.base, { type: 'date' })}
+        ${F.text('days', unit === 'm' ? '期間（月）' : '期間（日）', calcState.days, { type: 'number' })}
+        ${r.plain ? '' : F.sel('serve', '送達方式', Object.entries(SERVE).map(([k, v]) => [k, v[1] ? `${v[0]}（經${v[1]}日生效）` : `${v[0]}（當日生效）`]), calcState.serve)}
+        ${F.text('travel', '在途期間（日）', calcState.travel, { type: 'number', hint: '依「法院訴訟當事人在途期間標準」；有住居法院所在地之訴訟代理人者通常不加計' })}
         ${F.sel('caseId', '加入案件', caseOpts('（不指定）'), calcState.caseId, { full: true })}
       </div>
-      <div class="notice" style="margin-top:14px">計算依民法第120條第2項（始日不算入）及第122條（末日為星期六、日、紀念日或其他休息日，以其次日代之）。國定假日以「設定」中的假日表為準，請依行政院人事行政總處公告及颱風停班等情形核對；本工具僅供參考，請自行確認。</div>
+      <div class="notice" style="margin-top:14px">依民法第120條第2項（始日不算入）、第121條（以月定期間）及第122條（末日為星期六、日、紀念日或其他休息日，以其次日代之）計算。國定假日以「設定」中的假日表為準（已內建 2025–2027 年），颱風停班請自行加入。本工具僅供參考，請自行確認。</div>
     </div>
     <div class="card"><h2>計算結果</h2>${res ? `<div class="muted small">${esc(r.n)}期間屆滿日</div>
       <div class="result-big">${roc(res.end)}（星期${WD[dow(res.end)]}）</div>
       <div class="small muted">西元 ${res.end}　距今 ${diffDays(today(), res.end)} 日</div>
-      <ol class="steps">${res.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      <div class="row" style="margin-top:14px"><button class="btn primary" data-act="calcAdd">加入期日（期限）</button></div>` : '<div class="empty">請輸入起算日</div>'}</div></div>`;
+      <ol class="steps">${res.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${res.warn.map((w) => `<div class="notice bad small">${esc(w)}</div>`).join('')}
+      <div class="row" style="margin-top:14px"><button class="btn primary" data-act="calcAdd">加入期日（期限）</button></div>` : '<div class="empty">請輸入起算日</div>'}</div>
+    <div class="card"><h2>裁判費試算</h2>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px" id="feeForm">
+        ${F.sel('kind', '種類', FEE_KINDS.map((x) => [x[0], x[1]]), feeState.kind, { full: true, hint: fk[2] })}
+        ${needAmt ? F.text('amount', '訴訟標的金額或價額（元）', feeState.amount, { inputmode: 'numeric', full: true }) : ''}
+        ${['first', 'appeal'].includes(feeState.kind) ? F.check('raise', '依臺灣高等法院提高徵收額數標準（每萬元加徵十分之一）', feeState.raise) : ''}
+        ${['first', 'appeal', 'nonprop', 'nonprop_appeal'].includes(feeState.kind) ? F.check('labor', '勞動事件法第12條：勞工就僱傭關係、工資、退休金、資遣費起訴／上訴（暫免三分之二）', feeState.labor) : ''}
+      </div>
+      <div class="result-big" style="margin-top:12px">新臺幣 ${fr.fee.toLocaleString()} 元</div>
+      <ol class="steps">${fr.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="notice small">以一造請求之標的合併計算；因定期給付涉訟者，依民事訴訟法第77條之10（勞動事件法第11條：工資等以權利存續期間計算，最多5年）核定標的價額。試算結果僅供參考，以法院核定為準。</div>
+    </div></div>`;
   }
   function bindCalc() {
-    const f = $('#calcForm'); if (!f) return;
-    f.addEventListener('change', (e) => {
+    const f = $('#calcForm');
+    if (f) f.addEventListener('change', (e) => {
       const el = e.target; const n = el.name;
-      if (n === 'rule') { const r = RULES.find((x) => x.k === el.value); calcState.rule = el.value; if (r && r.k !== 'custom') calcState.days = r.d; }
-      else if (n === 'deposit') calcState.deposit = el.checked;
+      if (n === 'rule') { const r = ruleOf(el.value); calcState.rule = el.value; calcState.days = r.d; if (r.plain) calcState.serve = 'normal'; }
       else if (n) calcState[n] = el.type === 'number' ? (+el.value || 0) : el.value;
       render();
     });
+    const g = $('#feeForm');
+    if (g) {
+      g.addEventListener('change', (e) => { const el = e.target; if (!el.name) return; feeState[el.name] = el.type === 'checkbox' ? el.checked : el.value; render(); });
+      const a = g.querySelector('[name=amount]');
+      if (a) a.addEventListener('input', () => { feeState.amount = a.value.replace(/[^\d]/g, ''); const fr = courtFee(feeState); const big = g.parentNode.querySelector('.result-big'); big.textContent = `新臺幣 ${fr.fee.toLocaleString()} 元`; g.parentNode.querySelector('.steps').innerHTML = fr.steps.map((x) => `<li>${esc(x)}</li>`).join(''); });
+    }
   }
 
   function pageSettings() {
@@ -2432,7 +2925,8 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         <button class="btn" data-act="icsAll">匯出期日到行事曆</button>${icsImportBtn()}</div>
         <div class="row" style="margin-top:12px"><button class="btn" data-act="sample">載入範例資料</button><button class="btn danger" data-act="wipe">清除全部資料</button></div>
         <p class="small muted">儲存方式：${Store.mode === 'idb' ? 'IndexedDB' : Store.mode === 'ls' ? 'localStorage' : '僅記憶體（無法保存！）'}</p></div>
-      <div class="card"><h2>國定假日・休息日</h2><p class="small muted" style="margin-top:0">期限計算與行事曆使用。每行一筆：<code>YYYY-MM-DD 名稱</code>。星期六、日自動視為休息日。颱風停班可自行加入。已預載 2026 年（請依人事行政總處公告核對）。</p>
+      ${gsyncCard()}
+      <div class="card"><h2>國定假日・休息日</h2><p class="small muted" style="margin-top:0">期限計算與行事曆使用。每行一筆：<code>YYYY-MM-DD 名稱</code>。星期六、日自動視為休息日。颱風停班可自行加入。已預載 2025–2027 年（請依人事行政總處公告核對；表中沒有的年度會自動以內建資料補上）。</p>
         <textarea id="holidays" rows="12" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(s.holidays)}</textarea>
         <p class="small muted">補行上班日（週末但需上班，每行一個日期）：</p>
         <textarea id="workdays" rows="2" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(s.workdays)}</textarea>
@@ -2440,8 +2934,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       <div class="card"><h2>安裝到 iPad／Mac</h2><div class="small" style="line-height:1.8">
         <b>iPad</b>：用 Safari 開啟本頁 → 分享 → 加入主畫面。之後從主畫面開啟為全螢幕 App，可離線使用。<br>
         <b>Mac</b>：Safari（macOS Sonoma 以上）→ 檔案 → 加入 Dock；或 Chrome → 網址列右側「安裝」。<br>
-        <b>行事曆雙向同步</b>：「匯出到行事曆」把期日連同提醒加入 Apple 行事曆／Google 日曆；在行事曆中移動過的事件，或個人行程，可從行事曆匯出 .ics 後按「從行事曆匯入」帶回本 App（Mac 行事曆：檔案 → 匯出；Google 日曆：設定 → 匯入與匯出 → 匯出）。<br>
-        <b>快速鍵（Mac）</b>：⌘K 搜尋、⌘S 儲存書狀、⌘P 列印書狀。</div></div>
+        <b>Google 日曆／iPhone</b>：在上方「Google 日曆・iPhone 行事曆同步」設定後即自動雙向同步。<br>
+        <b>.ics 檔案</b>：「匯出到行事曆」把期日連同提醒加入 Apple 行事曆／Google 日曆；在行事曆中移動過的事件，或個人行程，可從行事曆匯出 .ics 後按「從行事曆匯入」帶回本 App（Mac 行事曆：檔案 → 匯出；Google 日曆：設定 → 匯入與匯出 → 匯出）。<br>
+        <b>快速鍵（Mac）</b>：⌘K 搜尋、⌘S 儲存書狀、⌘P 列印書狀。<br>
+        <a class="btn" style="margin-top:10px" href="https://claude.ai/artifact/WL6TG6o1yKNS3RMV1yXpTL" target="_blank" rel="noopener">📖 開啟完整使用說明書</a></div></div>
     </div>`;
   }
 
@@ -2457,14 +2953,16 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     const rets = DB.all('retainer').filter((r) => hit(r.client, r.contact, r.taxId, r.scope, r.notes));
     const times = DB.all('time').filter((t) => hit(t.desc, t.client, t.category)).sort((a, b) => b.date.localeCompare(a.date));
     const logs = DB.all('log').filter((l) => hit(l.text));
-    const letters = DB.all('letter').filter((L) => hit(L.title, L.body, L.postNo, ...['senders', 'receivers', 'cc'].flatMap((k) => (L[k] || []).map((x) => x.name))));
+    const contracts = DB.all('contract').filter((x) => hit(x.title, x.body, x.intro, ...(x.parties || []).map((y) => y.name)));
+    const letters = DB.all('letter').filter((L) => hit(L.title, L.body, L.subject, L.postNo, ...['senders', 'receivers', 'cc'].flatMap((k) => (L[k] || []).map((x) => x.name))));
     const sec = (n, arr, f) => arr.length ? `<div class="card"><h2>${n}<span class="badge">${arr.length}</span></h2><div class="list">${arr.slice(0, 30).map(f).join('')}</div></div>` : '';
-    const total = cases.length + briefs.length + evs.length + rets.length + times.length + logs.length + letters.length;
+    const total = cases.length + briefs.length + evs.length + rets.length + times.length + logs.length + letters.length + contracts.length;
     return total ? `<div class="grid g2">
       ${sec('案件', cases, (c) => `<div class="item clickable" data-act="go" data-h="#/case/${c.id}"><div class="main-col"><div class="t">${esc(c.title)}</div><div class="s">${esc([c.client, c.court, caseNo(c)].filter(Boolean).join('　·　'))}</div></div></div>`)}
       ${sec('法律顧問', rets, (r) => `<div class="item clickable" data-act="go" data-h="#/retainer/${r.id}"><div class="main-col"><div class="t">${esc(r.client)}</div></div></div>`)}
       ${sec('書狀', briefs, briefItem)}
-      ${sec('存證信函', letters, letterItem)}
+      ${sec('存證信函・律師函', letters, letterItem)}
+      ${sec('契約', contracts, contractItem)}
       ${sec('期日', evs, (e) => evItem(e))}
       ${sec('工時', times, timeItem)}
       ${sec('進度紀錄', logs, (l) => `<div class="item clickable" data-act="go" data-h="#/case/${l.caseId}"><div class="main-col"><div class="t">${esc(l.text)}</div><div class="s">${dlabel(l.date)}　${esc(caseName(l.caseId))}</div></div></div>`)}
@@ -2477,8 +2975,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     return `<div class="more-grid">
       ${it('#/time', '工時', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>')}
       ${it('#/letters', '存證信函', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}
+      ${it('#/contracts', '契約', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>')}
       ${it('#/calc', '期限計算', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>')}
       ${it('#/settings', '設定・備份', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>')}
+      ${it('https://claude.ai/artifact/WL6TG6o1yKNS3RMV1yXpTL', '使用說明', '<path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5z"/><path d="M4 20.5A1.5 1.5 0 005.5 22H20v-3M8 7h8M8 11h6"/>')}
     </div>`;
   }
   const notFound = () => { setTitle('找不到'); return '<div class="empty">找不到這筆資料，可能已被刪除。<br><br><a href="#/">回總覽</a></div>'; };
@@ -2578,6 +3078,8 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       case 'brief': html = pageBrief(id); break;
       case 'letters': html = pageLetters(q); break;
       case 'letter': html = pageLetter(id); break;
+      case 'contracts': html = pageContracts(q); break;
+      case 'contract': html = pageContract(id); break;
       case 'retainers': html = pageRetainers(); break;
       case 'retainer': html = pageRetainer(id, q); break;
       case 'cert': html = pageCert(id); break;
@@ -2592,10 +3094,11 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     main.innerHTML = html;
     main.scrollTop = keepScroll;
     lastRoute = location.hash;
-    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', retainer: 'retainers', cert: 'retainers', card: 'retainers', search: '' }[name] ?? name;
-    $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more', 'letters', 'letter'].includes(name))));
+    const navKey = { case: 'cases', brief: 'briefs', letter: 'letters', contract: 'contracts', retainer: 'retainers', cert: 'retainers', card: 'retainers', search: '' }[name] ?? name;
+    $$('.nav, .tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.r === navKey || (a.dataset.r === 'more' && ['time', 'calc', 'settings', 'more', 'letters', 'letter', 'contracts', 'contract'].includes(name))));
     if (name === 'brief') bindBriefEditor();
     if (name === 'letter') bindLetterEditor();
+    if (name === 'contract') bindContractEditor();
     if (name === 'cert') bindCert();
     if (name === 'card') bindCard();
     if (name === 'calc') bindCalc();
@@ -2614,8 +3117,8 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     icsAll: () => exportDialog(),
     calcFor: (el) => { calcState.caseId = el.dataset.id; location.hash = '#/calc'; },
     calcAdd: () => {
-      const r = RULES.find((x) => x.k === calcState.rule); const res = computeDeadline(calcState);
-      eventForm({}, { type: 'deadline', caseId: calcState.caseId, date: res.end, title: `${r.k === 'custom' ? '' : r.n}期間屆滿`, basis: `${r.law || ''}（${calcState.days}日${+calcState.travel ? `＋在途${calcState.travel}日` : ''}${calcState.deposit ? '，寄存送達' : ''}，送達日 ${rocShort(calcState.base)}）` });
+      const r = ruleOf(calcState.rule); const res = computeDeadline({ ...calcState, unit: r.u || 'd', plain: r.plain, baseLabel: r.b });
+      eventForm({}, { type: 'deadline', caseId: calcState.caseId, date: res.end, title: `${isCustomRule(r) ? '' : r.n}期間屆滿`, basis: `${r.law || ''}（${calcState.days}${r.u === 'm' ? '個月' : '日'}${+calcState.travel ? `＋在途${calcState.travel}日` : ''}${res.serve !== '一般送達' ? '，' + res.serve : ''}，${r.b || '送達日'} ${rocShort(calcState.base)}）` });
     },
     newBrief: (el) => newBriefDialog(el.dataset.case),
     newLetter: (el) => newLetterDialog(el.dataset.case),
@@ -2630,7 +3133,21 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       Object.assign(r.cert, { title: pz.title, en: pz.en, body: pz.body, issuer: pz.issuer }); window.__flushBrief = null; DB.put('retainer', r); render();
     },
     certSealDel: async () => { if (await ask('移除事務所印章圖檔？', '移除')) { const f = window.__flushBrief; f && f(); window.__flushBrief = null; Store.del('s:seal'); render(); } },
-    delLetter: async () => { if (await ask('確定刪除這封存證信函？', '刪除')) { window.__flushBrief = null; DB.remove('letter', ltState.id); location.hash = '#/letters'; } },
+    gSync: () => syncGoogle(),
+    gPick: async () => { try { if (!gConnected()) await gAuth(true); gPickCalendar(); } catch (e) { if (e.message !== 'no client id') toast(e.message); } },
+    gUnlink: async () => {
+      if (!(await ask('中斷與 Google 日曆的連結？（Google 日曆中已同步的事件會保留）', '中斷連結'))) return;
+      try { const t = gToken(); if (t && window.google && window.google.accounts) window.google.accounts.oauth2.revoke(t, () => {}); sessionStorage.removeItem('casebook:gtok'); } catch (e) { /* ignore */ }
+      Store.del('s:gsync'); Store.del('s:gmap'); toast('已中斷連結'); render();
+    },
+    newContract: (el) => newContractDialog(el.dataset.case, el.dataset.ret),
+    contractPrint: () => { window.__flushBrief && window.__flushBrief(); printNode(contractHTML(DB.get('contract', ctState.id))); },
+    contractDoc: () => { window.__flushBrief && window.__flushBrief(); contractDoc(DB.get('contract', ctState.id)); },
+    delContract: async () => { if (await ask('確定刪除這份契約？', '刪除')) { window.__flushBrief = null; DB.remove('contract', ctState.id); location.hash = '#/contracts'; } },
+    ctAddP: () => { flushBrief(); const x = DB.get('contract', ctState.id); x.parties.push({ role: ['甲方', '乙方', '丙方', '丁方', '戊方'][x.parties.length] || '當事人', name: '', rep: '', idno: '', addr: '' }); DB.put('contract', x); render(); },
+    ctDelP: (el) => { flushBrief(); const x = DB.get('contract', ctState.id); x.parties.splice(+el.dataset.i, 1); DB.put('contract', x); render(); },
+    ctRenumber: () => { const b = $('#body'); b.value = renumberArticles(b.value); b.dispatchEvent(new Event('input', { bubbles: true })); toast('已重新編排條號'); },
+    delLetter: async () => { if (await ask('確定刪除這封信函？', '刪除')) { window.__flushBrief = null; DB.remove('letter', ltState.id); location.hash = '#/letters'; } },
     letterPrint: () => { window.__flushBrief && window.__flushBrief(); printNode(letterHTML(DB.get('letter', ltState.id))); },
     letterDoc: () => { window.__flushBrief && window.__flushBrief(); letterDoc(DB.get('letter', ltState.id)); },
     ltAddP: (el) => { flushBrief(); const L = DB.get('letter', ltState.id); const list = [...(L[el.dataset.k] || [])]; if (!list.length) list.push({ name: '', addr: '' }); list.push({ name: '', addr: '' }); L[el.dataset.k] = list; DB.put('letter', L); render(); },
@@ -2642,7 +3159,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     },
     ltDeadline: () => {
       window.__flushBrief && window.__flushBrief(); const L = DB.get('letter', ltState.id);
-      if (!isDate(L.sentDate)) { toast('請先填寫交寄日'); return; }
+      if (!isDate(L.sentDate)) { toast(L.fmt === 'firm' ? '請先填寫寄出日' : '請先填寫交寄日'); return; }
       const n = +L.replyDays || 7;
       const res = computeDeadline({ base: addDays(L.sentDate, 1), days: n });
       eventForm({}, { type: 'deadline', caseId: L.caseId, date: res.end, title: `存證信函回覆期限（${ltPeople(L.receivers).names || '收件人'}）`, basis: `${rocShort(L.sentDate)} 交寄存證信函，函到${n}日內；以交寄翌日送達估算，請依回執送達日調整` });
@@ -2681,7 +3198,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       Store.keys('').forEach((k) => Store.del(k)); toast('已清除'); applyTheme(); render();
     },
     saveHol: () => { S.set({ holidays: $('#holidays').value, workdays: $('#workdays').value }); toast('假日已儲存'); },
-    resetHol: () => { $('#holidays').value = DEFAULT_HOLIDAYS; },
+    resetHol: () => { $('#holidays').value = DEFAULT_HOLIDAYS; $('#workdays').value = DEFAULT_WORKDAYS; },
   };
 
   document.addEventListener('click', (e) => {
@@ -2707,6 +3224,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       e.preventDefault();
       const text = f.text.value.trim(); if (!text) return;
       DB.put('log', { caseId: f.dataset.case, date: f.date.value || today(), text }); render();
+    }
+    if (k === 'gsync') {
+      e.preventDefault();
+      S.set({ gClientId: f.gClientId.value.trim() }); gSet({ auto: f.gAuto.checked }); toast('已儲存'); render();
     }
     if (k === 'settings') {
       e.preventDefault();
@@ -2742,6 +3263,218 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   }
 
   /* ================================================================== *
+   * Google 日曆雙向同步（Google Identity Services + Calendar API v3）
+   * iPhone／iPad：在「設定 → 行事曆 → 帳號」加入同一個 Google 帳號，即與 iPhone 行事曆雙向同步
+   * ================================================================== */
+  const G_API = 'https://www.googleapis.com/calendar/v3';
+  const G_SCOPE = 'https://www.googleapis.com/auth/calendar';
+  const G_COLOR = { hearing: '11', deadline: '6', meeting: '9', todo: '2', other: '8' };
+  const gState = () => Store.get('s:gsync', {});
+  const gSet = (patch) => Store.set('s:gsync', Object.assign(gState(), patch));
+  const gMap = () => Store.get('s:gmap', {});
+  let gTokenClient = null; let gBusy = false;
+  function gToken() {
+    try { const t = JSON.parse(sessionStorage.getItem('casebook:gtok') || 'null'); if (t && t.exp > Date.now() + 60000) return t.t; } catch (e) { /* ignore */ }
+    return '';
+  }
+  const gConnected = () => !!gToken();
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+      sc.onload = () => res(); sc.onerror = () => rej(new Error('無法載入 Google 登入元件，請確認網路連線'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function gAuth(interactive = true) {
+    const cid = (S.get().gClientId || '').trim();
+    if (!cid) { toast('請先在「設定 → Google 日曆同步」填入 OAuth 用戶端 ID'); throw new Error('no client id'); }
+    await loadGis();
+    return new Promise((res, rej) => {
+      gTokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: cid, scope: G_SCOPE,
+        callback: (r) => {
+          if (r.error || !r.access_token) { rej(new Error(r.error_description || r.error || '授權失敗')); return; }
+          try { sessionStorage.setItem('casebook:gtok', JSON.stringify({ t: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1000 })); } catch (e) { /* ignore */ }
+          gSet({ linked: true }); res(r.access_token);
+        },
+        error_callback: (e) => rej(new Error(e && e.type === 'popup_closed' ? '已取消登入' : '無法開啟 Google 登入視窗（請允許彈出式視窗）')),
+      });
+      gTokenClient.requestAccessToken({ prompt: interactive && !gState().linked ? 'consent' : '' });
+    });
+  }
+  async function gFetch(method, path, body, query) {
+    let tok = gToken(); if (!tok) tok = await gAuth(true);
+    const url = G_API + path + (query ? '?' + new URLSearchParams(query) : '');
+    const r = await fetch(url, { method, headers: { Authorization: 'Bearer ' + tok, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { try { sessionStorage.removeItem('casebook:gtok'); } catch (e) { /* ignore */ } throw new Error('Google 授權已過期，請再按一次「立即同步」'); }
+    if (r.status === 204 || r.status === 410) return null;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error((j.error && j.error.message) || `Google 回應錯誤 ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+  const tpeParts = (iso) => {
+    const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+    const g = (t) => f.find((x) => x.type === t).value;
+    return { date: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` };
+  };
+  function gBody(e) {
+    const c = e.caseId && DB.get('case', e.caseId);
+    const own = e.source !== 'google' && e.source !== 'ics';
+    const b = {
+      summary: own ? `${e.done ? '✔︎' : ''}【${EV_TYPES[e.type] || '其他'}】${e.title}${c ? '－' + c.title : ''}` : `${e.done ? '✔︎' : ''}${e.title}`,
+      location: e.location || '',
+      description: own ? [c && `案件：${c.title} ${caseNo(c)}`, c && c.client && `委任人：${c.client}`, e.basis, e.notes, '（由律師案件簿同步）'].filter(Boolean).join('\n') : (e.notes || ''),
+      extendedProperties: { private: { casebookId: e.id, casebookType: e.type || 'other', casebookCase: e.caseId || '' } },
+      colorId: G_COLOR[e.type] || '8',
+    };
+    if (e.time) {
+      const end = e.endTime && e.endTime > e.time ? e.endTime : minToHM(Math.min(hmToMin(e.time) + 60, 23 * 60 + 59));
+      b.start = { dateTime: `${e.date}T${e.time}:00`, timeZone: 'Asia/Taipei' }; b.end = { dateTime: `${e.date}T${end}:00`, timeZone: 'Asia/Taipei' };
+    } else { b.start = { date: e.date }; b.end = { date: addDays(e.date, 1) }; }
+    const rem = +e.remind;
+    b.reminders = own ? { useDefault: false, overrides: [...(rem > 0 ? [{ method: 'popup', minutes: Math.min(rem * 1440, 40320) }] : []), ...(e.time ? [{ method: 'popup', minutes: 60 }] : [])] } : { useDefault: true };
+    return b;
+  }
+  function gParse(it) {
+    let date, time = '', endTime = '';
+    if (it.start && it.start.date) date = it.start.date;
+    else if (it.start && it.start.dateTime) { const s0 = tpeParts(it.start.dateTime); date = s0.date; time = s0.time; if (it.end && it.end.dateTime) { const e0 = tpeParts(it.end.dateTime); if (e0.date === date) endTime = e0.time; } }
+    const done = (it.summary || '').startsWith('✔');
+    return { date, time, endTime, location: it.location || '', done, summary: (it.summary || '（無標題）').replace(/^✔︎?/, '') };
+  }
+  async function gListCalendars() {
+    const j = await gFetch('GET', '/users/me/calendarList', null, { minAccessRole: 'writer', maxResults: 250 });
+    return (j.items || []).map((c) => ({ id: c.id, name: c.summaryOverride || c.summary, primary: !!c.primary }));
+  }
+  async function gPickCalendar() {
+    let cals;
+    try { cals = await gListCalendars(); } catch (e) { toast(e.message); return; }
+    const cur = gState().calId || '';
+    formDialog({
+      title: '選擇要同步的 Google 日曆', saveText: '使用這個日曆',
+      body: `<label class="f full"><span>日曆</span><select name="cal"><option value="__new">＋ 建立新日曆「律師案件簿」（建議）</option>${cals.map((c) => `<option value="${esc(c.id)}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}${c.primary ? '（主要日曆）' : ''}</option>`).join('')}</select></label>
+        <div class="notice full" style="grid-column:1/-1">建議使用獨立的「律師案件簿」日曆：App 會把期日同步進去，並把您在 Google 或 iPhone 上對這個日曆的新增、改期帶回 App。換日曆後，下次同步會把全部期日重新寫入新日曆。</div>`,
+      async onSave(d) {
+        let id = d.cal; let name;
+        try {
+          if (id === '__new') { const c = await gFetch('POST', '/calendars', { summary: '律師案件簿', timeZone: 'Asia/Taipei' }); id = c.id; name = c.summary; }
+          else name = (cals.find((c) => c.id === id) || {}).name;
+        } catch (e) { toast(e.message); return; }
+        if (id !== gState().calId) { Store.set('s:gmap', {}); gSet({ calId: id, calName: name, lastPull: '' }); }
+        toast('已設定日曆：' + name); render();
+        syncGoogle();
+      },
+    });
+  }
+  /* 雙向同步：先拉回 Google 端的變更，再把 App 端的變更推上去。同一筆兩邊都改時，以較晚修改者為準 */
+  async function syncGoogle({ silent = false } = {}) {
+    if (gBusy) return; const st = gState();
+    if (!st.calId) { if (!silent) gPickCalendar(); return; }
+    if (silent && !gConnected()) return;
+    gBusy = true; const started = new Date(Date.now() - 10 * 60000).toISOString(); // 重疊 10 分鐘，避免裝置時鐘誤差漏掉變更
+    const cal = encodeURIComponent(st.calId);
+    const map = gMap(); const byG = new Map(Object.entries(map).map(([lid, m]) => [m.g, lid]));
+    const n = { pulledNew: 0, pulledUpd: 0, pulledDel: 0, pushed: 0, deleted: 0 };
+    const tag = $('#gsyncStatus'); if (tag) tag.textContent = '同步中…';
+    try {
+      /* ---- pull ---- */
+      const q = { singleEvents: 'true', showDeleted: 'true', maxResults: '250', timeMin: new Date(Date.now() - 60 * 864e5).toISOString(), timeMax: new Date(Date.now() + 730 * 864e5).toISOString() };
+      if (st.lastPull) q.updatedMin = st.lastPull;
+      let page;
+      do {
+        const j = await gFetch('GET', `/calendars/${cal}/events`, null, page ? { ...q, pageToken: page } : q);
+        for (const it of j.items || []) {
+          const pid = it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private.casebookId;
+          const lid = byG.get(it.id) || (pid && Store.get(`r:event:${pid}`) ? pid : null);
+          const cur = lid && Store.get(`r:event:${lid}`);
+          const m = lid && map[lid];
+          const gTime = Date.parse(it.updated || 0);
+          if (it.status === 'cancelled') {
+            if (cur && !cur.deleted && m && m.g === it.id) {
+              /* Google／iPhone 端刪除：Google 來源者一併刪除；App 建立者保留在 App，但不再寫回 Google */
+              if (cur.source === 'google') DB.remove('event', lid); else Store.set(`r:event:${lid}`, Object.assign(cur, { gOff: true }));
+              delete map[lid]; n.pulledDel++;
+            }
+            continue;
+          }
+          const g = gParse(it); if (!g.date) continue;
+          if (cur && cur.deleted) continue;
+          if (cur) {
+            if (m && it.updated === m.gu) continue; // 自己上次推送的版本
+            const localChanged = !m || cur.updatedAt > m.u;
+            if (localChanged && cur.updatedAt > gTime) continue; // App 端較新，稍後推送
+            let title = g.summary;
+            if (cur.source !== 'google' && cur.source !== 'ics') { title = title.replace(/^【[^】]*】/, ''); const c = cur.caseId && DB.get('case', cur.caseId); if (c && title.endsWith('－' + c.title)) title = title.slice(0, -(c.title.length + 1)); }
+            const ch = {};
+            ['date', 'time', 'endTime', 'location'].forEach((k) => { if ((g[k] || '') !== (cur[k] || '') && !(k === 'endTime' && !cur.endTime && g.time && hmToMin(g.endTime) - hmToMin(g.time) === 60)) ch[k] = g[k]; });
+            if (title && title !== cur.title) ch.title = title;
+            if (g.done !== !!cur.done) ch.done = g.done;
+            if (cur.source === 'google' && (it.description || '') !== (cur.notes || '')) ch.notes = it.description || '';
+            if (Object.keys(ch).length) { Object.assign(cur, ch); DB.put('event', cur); n.pulledUpd++; }
+            map[lid] = { g: it.id, u: cur.updatedAt, gu: it.updated };
+            continue;
+          }
+          if (pid) continue; // 本 App 建立但本機已無此筆（例如另一台裝置），不重複建立
+          const blob = `${g.summary} ${g.location} ${it.description || ''}`;
+          const c = guessCase(blob);
+          const rec = DB.put('event', { type: HEAR_RE.test(blob) ? 'hearing' : DL_RE.test(blob) ? 'deadline' : 'meeting', title: g.summary, date: g.date, time: g.time, endTime: g.endTime, location: g.location, notes: it.description || '', caseId: c ? c.id : '', source: 'google', done: g.done, remind: '' });
+          map[rec.id] = { g: it.id, u: rec.updatedAt, gu: it.updated }; byG.set(it.id, rec.id); n.pulledNew++;
+        }
+        page = j.nextPageToken;
+      } while (page);
+      /* ---- push ---- */
+      const from = addDays(today(), -60);
+      for (const e of DB.all('event')) {
+        if (!e.date || e.source === 'ics' || e.gOff) continue;
+        const m = map[e.id];
+        if (m && e.updatedAt <= m.u) continue;
+        if (!m && (e.date < from || e.done)) continue;
+        const body = gBody(e);
+        let res;
+        try {
+          res = m ? await gFetch('PATCH', `/calendars/${cal}/events/${encodeURIComponent(m.g)}`, body) : await gFetch('POST', `/calendars/${cal}/events`, body);
+        } catch (err) {
+          if (m && (err.status === 404 || err.status === 410)) res = await gFetch('POST', `/calendars/${cal}/events`, body); else throw err;
+        }
+        if (res) { map[e.id] = { g: res.id, u: e.updatedAt, gu: res.updated }; n.pushed++; }
+      }
+      /* 本機已刪除者 → 刪除 Google 事件 */
+      for (const [lid, m] of Object.entries(map)) {
+        const cur = Store.get(`r:event:${lid}`);
+        if (!cur || cur.deleted) { await gFetch('DELETE', `/calendars/${cal}/events/${encodeURIComponent(m.g)}`).catch((err) => { if (err.status !== 404) throw err; }); delete map[lid]; n.deleted++; }
+      }
+      Store.set('s:gmap', map);
+      gSet({ lastPull: started, lastSync: Date.now(), lastResult: n });
+      const msg = `Google 日曆已同步：帶回新增 ${n.pulledNew}、更新 ${n.pulledUpd}、刪除 ${n.pulledDel}；送出 ${n.pushed}、刪除 ${n.deleted}`;
+      if (!silent || n.pulledNew || n.pulledUpd || n.pulledDel) toast(msg);
+      if (n.pulledNew || n.pulledUpd || n.pulledDel || !silent) render();
+    } catch (err) {
+      Store.set('s:gmap', map);
+      if (!silent) toast('同步失敗：' + err.message);
+      gSet({ lastError: err.message });
+      if (tag) tag.textContent = '同步失敗：' + err.message;
+    } finally { gBusy = false; }
+  }
+  const gAutoSync = debounce(() => { if (gState().auto && gState().calId && gConnected()) syncGoogle({ silent: true }); }, 4000);
+  function gsyncCard() {
+    const s = S.get(); const st = gState();
+    const last = st.lastSync ? new Date(st.lastSync).toLocaleString('zh-TW', { hour12: false }) : '尚未同步';
+    return `<div class="card"><h2>Google 日曆・iPhone 行事曆同步</h2>
+      <p class="small muted" style="margin-top:0">雙向同步：App 的庭期、期限、會議、待辦寫入您的 Google 日曆；在 Google 日曆或 iPhone／iPad／Mac 行事曆（已加入同一個 Google 帳號）新增、改期、刪除的事件，同步時帶回 App。</p>
+      <form data-form="gsync" class="grid" style="grid-template-columns:1fr;gap:10px">
+        ${F.text('gClientId', 'Google OAuth 用戶端 ID', s.gClientId, { ph: '123456789-xxxx.apps.googleusercontent.com', hint: '在 Google Cloud Console 建立（類型：網頁應用程式，已授權的 JavaScript 來源填本 App 網址）。步驟見使用說明「Google 日曆・iPhone 行事曆同步」一章。' })}
+        ${F.check('gAuto', '開啟 App 與修改期日時自動同步（本次登入有效期間）', st.auto)}
+        <div class="row"><button class="btn primary">儲存</button></div></form>
+      <dl class="kv" style="margin-top:10px"><dt>日曆</dt><dd>${esc(st.calName || '未選擇')}</dd><dt>上次同步</dt><dd id="gsyncStatus">${esc(last)}${st.lastError && !st.lastSync ? '（' + esc(st.lastError) + '）' : ''}</dd><dt>登入狀態</dt><dd>${gConnected() ? '已登入 Google' : '未登入（同步時會開啟 Google 登入視窗）'}</dd></dl>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="gSync">立即同步</button><button class="btn" data-act="gPick">選擇日曆</button><button class="btn" data-act="gUnlink">中斷連結</button></div>
+      <details class="small" style="margin-top:10px"><summary>iPhone／iPad 行事曆怎麼設定？</summary><div style="line-height:1.8;margin-top:6px">
+        iPhone「設定 → App → 行事曆 → 行事曆帳號 → 加入帳號 → Google」，登入同一個 Google 帳號並開啟「行事曆」。之後「律師案件簿」日曆就會出現在 iPhone 行事曆；在 iPhone 上對這個日曆所做的新增或改期，回到 App 按「立即同步」即帶回。<br>
+        不使用 Google：仍可用「匯出到行事曆（.ics）」加入 iPhone，並用「從行事曆匯入」帶回（Mac 行事曆：檔案 → 匯出）。</div></details>
+    </div>`;
+  }
+
+  /* ================================================================== *
    * boot
    * ================================================================== */
   (async function boot() {
@@ -2750,6 +3483,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     render();
     drawTimer();
     setInterval(drawTimer, 1000);
+    if (gState().auto && gState().calId && gConnected()) setTimeout(() => syncGoogle({ silent: true }), 1500);
     updateBadge();
     let day = today();
     setInterval(() => { if (today() !== day) { day = today(); render(); updateBadge(); } }, 60000);

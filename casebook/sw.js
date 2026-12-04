@@ -1,5 +1,5 @@
 /* 律師案件簿：離線快取（首次開啟後可離線使用，有網路時背景更新） */
-const CACHE = 'casebook-v2';
+const CACHE = 'casebook-v3';
 const ASSETS = ['./', 'index.html', 'app.css', 'app.js', 'manual.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

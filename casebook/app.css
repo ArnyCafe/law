@@ -386,3 +386,29 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
 .cardp .sim.wide { letter-spacing: .5em; }
 .cardp .sim-emb { position: absolute; border: 1.5px solid #e6dcc2; border-radius: 50%; pointer-events: none; }
+.notice.bad { background: var(--red-soft); color: var(--red); }
+.notice.bad b { display: block; }
+
+/* 契約 */
+.paper.contract .ct-parties { margin: 6pt 0 8pt; line-height: 1.9; }
+.paper.contract .ct-intro { text-indent: 2em; margin-bottom: 4pt; }
+.paper.contract .ct-art { font-weight: 700; margin-top: 6pt; }
+.paper.contract .ct-signs { margin-top: 18pt; display: grid; grid-template-columns: 1fr 1fr; gap: 10pt 18pt; }
+.paper.contract .ct-sign p { text-align: left; line-height: 1.9; }
+.paper.contract .date { margin-top: 18pt; }
+.ct-row { grid-template-columns: minmax(0,1fr) minmax(0,2fr) auto !important; }
+.ct-row input { min-width: 0; width: 100%; }
+/* 律師函（事務所信箋） */
+.paper.firmletter .lf-head { text-align: center; border-bottom: 2.5px double #000; padding-bottom: 5pt; margin-bottom: 12pt; }
+.paper.firmletter .lf-firm { font-size: 19pt; font-weight: 700; letter-spacing: .15em; }
+.paper.firmletter .lf-contact { font-size: 10pt; margin-top: 2pt; }
+.paper.firmletter h1 { letter-spacing: .4em; margin: 6pt 0 10pt; }
+.paper.firmletter table.lf-meta { font-size: 13pt; margin-bottom: 10pt; }
+.paper.firmletter table.lf-meta td { border: 0; padding: 1pt 4pt 1pt 0; }
+.paper.firmletter table.lf-meta td.k { width: 6em; white-space: nowrap; text-align: justify; text-align-last: justify; padding-right: 1em; }
+.paper.firmletter .lf-addr { font-size: 11pt; }
+.paper.firmletter .lf-sub { padding-left: 3em; text-indent: -3em; margin-top: 4pt; }
+.paper.firmletter .lf-body { padding-left: 1em; }
+.paper.firmletter .lf-sign { text-align: right; margin-top: 28pt; line-height: 2; }
+.paper.firmletter .lf-sign p { text-align: right; }
+.paper.firmletter .lf-seal { color: #888; font-size: 11pt; }

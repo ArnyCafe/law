@@ -118,6 +118,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
   <b>目錄</b>
   <ol>
     <li><a href="#intro">簡介與功能地圖</a></li>
+    <li><a href="#flow">實務流程：民事訴訟、勞動事件、仲裁</a></li>
     <li><a href="#install">安裝（iPad／Mac）</a></li>
     <li><a href="#ui">畫面導覽與搜尋</a></li>
     <li><a href="#settings">初次設定</a></li>
@@ -125,16 +126,17 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
     <li><a href="#cases">案件管理</a></li>
     <li><a href="#events">期日・期限・待辦</a></li>
     <li><a href="#cal">行事曆</a></li>
-    <li><a href="#calc">期限計算</a></li>
+    <li><a href="#calc">期限計算・裁判費</a></li>
     <li><a href="#briefs">書狀撰寫</a></li>
-    <li><a href="#letters">存證信函</a></li>
-    <li><a href="#retainers">法律顧問與時數</a></li>
+    <li><a href="#letters">存證信函・律師函</a></li>
+    <li><a href="#contracts">契約範本</a></li>
+    <li><a href="#retainers">法律顧問與時數管理</a></li>
     <li><a href="#time">工時與計時器</a></li>
-    <li><a href="#cert">顧問證書產生器</a></li>
+    <li><a href="#cert">顧問證書產生器（事務所自行出具）</a></li>
     <li><a href="#card">公會證書卡紙套印</a></li>
-    <li><a href="#ics">個人行事曆雙向同步</a></li>
+    <li><a href="#ics">Google 日曆・iPhone 行事曆同步</a></li>
     <li><a href="#backup">備份與跨裝置</a></li>
-    <li><a href="#keys">快速鍵</a></li>
+    <li><a href="#keys">快速鍵（Mac 與 iPad 外接鍵盤）</a></li>
     <li><a href="#faq">常見問題</a></li>
     <li><a href="#legal">注意事項</a></li>
   </ol>
@@ -149,40 +151,77 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <!-- 1 -->
 <section id="intro">
 <h2>1. 簡介與功能地圖</h2>
-<p>「律師案件簿」是一個不需要伺服器、不需要帳號的網頁型 App（PWA）。在 iPad 加入主畫面、在 Mac 加入 Dock 之後，就和一般 App 一樣從圖示開啟，第一次開啟後<strong>沒有網路也能使用</strong>。所有資料只存在你自己的裝置上，不會上傳到任何地方。</p>
+<p>「律師案件簿」是一個不需要伺服器、不需要帳號的網頁型 App（PWA），<strong>以民事訴訟為核心</strong>，並支援<strong>勞動調解、勞資爭議調解與仲裁</strong>。在 iPad 加入主畫面、在 Mac 加入 Dock 之後，就和一般 App 一樣從圖示開啟，第一次開啟後<strong>沒有網路也能使用</strong>。所有資料只存在你自己的裝置上，不會上傳到任何地方。</p>
 <div class="map">
-  <a href="#cases"><b>案件</b><span>當事人、法院、案號、股別、標的，所有資料的中心</span></a>
+  <a href="#cases"><b>案件</b><span>當事人、法院、案號、股別、標的；開案即做利益衝突檢查</span></a>
   <a href="#events"><b>期日・待辦</b><span>庭期、期限、會議、待辦，逾期紅字提醒</span></a>
-  <a href="#calc"><b>期限計算</b><span>上訴、抗告、再審等法定期間，依民法第120、122條計算</span></a>
-  <a href="#briefs"><b>書狀</b><span>14 種範本，自動帶入案件資料、自動編號、證物清單</span></a>
-  <a href="#letters"><b>存證信函</b><span>郵局 10 行 × 20 格格式自動排版，7 種範本</span></a>
+  <a href="#calc"><b>期限計算・裁判費</b><span>民事、勞動、仲裁、刑事、行政共 30 種期間；以月計、寄存／公示送達；裁判費試算</span></a>
+  <a href="#briefs"><b>書狀</b><span>29 種範本（民事 16、勞動 4、仲裁 3），自動帶入案件資料、自動編號、證物清單</span></a>
+  <a href="#letters"><b>存證信函・律師函</b><span>郵局 10 × 20 格式，或事務所信箋格式（主旨、說明）律師函</span></a>
+  <a href="#contracts"><b>契約範本</b><span>委任契約、顧問契約、和解書、勞資和解書、保密協議等 12 種</span></a>
   <a href="#retainers"><b>法律顧問</b><span>合約期間、約定時數、使用量、超時費用與報表</span></a>
   <a href="#time"><b>工時</b><span>計時器、進位、計費、依客戶或案件統計</span></a>
   <a href="#cert"><b>顧問證書</b><span>事務所自行出具的 A4 證書或聘書</span></a>
   <a href="#card"><b>公會證書套印</b><span>在臺北律師公會卡紙上只印客戶與期間</span></a>
-  <a href="#ics"><b>行事曆同步</b><span>與 Apple、Google、Outlook 行事曆雙向匯出入</span></a>
+  <a href="#ics"><b>Google・iPhone 行事曆</b><span>與 Google 日曆雙向同步，iPhone 加入 Google 帳號即同步；也可用 .ics 匯出入</span></a>
 </div>
 <p>建議的使用順序：先完成<a href="#settings">初次設定</a>，再建立<a href="#cases">案件</a>，接著在案件中新增期日、撰寫書狀、記錄工時；有法律顧問客戶時另外建立<a href="#retainers">顧問合約</a>。</p>
 <div class="tip"><b>先試用：</b>在「總覽」按 <span class="ui">載入範例資料</span>，會建立幾個示範案件、期日、書狀、顧問與工時，方便熟悉操作。試完可到「設定」按 <span class="ui">清除全部資料</span> 再開始正式使用。</div>
 </section>
 
+
+<!-- flow -->
+<section id="flow">
+<h2>2. 實務流程：民事訴訟、勞動事件、仲裁</h2>
+<p>以下是用本 App 處理三類主要案件的建議步驟，每一步都標出對應的功能。</p>
+<h3>2.1 民事訴訟（核心）</h3>
+<ol class="steps">
+  <li><strong>受任前</strong>：新增案件時，輸入委任人與對造，畫面下方即時顯示<a href="#cases">利益衝突檢查</a>結果。</li>
+  <li><strong>簽約</strong>：案件頁「契約・和解書 → ＋ 契約」選「委任契約書」，自動帶入委任人、案由與事務所資料（<a href="#contracts">契約範本</a>）。</li>
+  <li><strong>起訴前</strong>：以「律師函：催告給付款項」或存證信函催告（<a href="#letters">存證信函・律師函</a>）；需要時「民事調解聲請狀」「民事支付命令聲請狀」「民事聲請假扣押狀」。</li>
+  <li><strong>起訴</strong>：「民事起訴狀」；在「期限計算・裁判費」試算裁判費（含高等法院提高徵收）。</li>
+  <li><strong>審理中</strong>：庭期輸入「期日」；「民事準備書狀」「民事爭點整理狀」「民事聲請調查證據狀」「民事言詞辯論意旨狀」。</li>
+  <li><strong>判決後</strong>：以送達日計算「民事上訴」20 日（寄存／公示送達可選），一鍵加入期限；「民事上訴狀」「民事上訴理由狀」，第三審另算「第三審上訴理由書」20 日。</li>
+  <li><strong>結案</strong>：和解時用「和解書（民事）」與「民事撤回起訴狀」（言詞辯論終結前撤回可退三分之二裁判費）；勝訴確定後「民事強制執行聲請狀」。</li>
+</ol>
+<h3>2.2 勞動事件：勞資爭議調解 → 勞動調解 → 訴訟</h3>
+<ol class="steps">
+  <li>案件類別選「勞動」「勞動調解」或「勞資爭議調解」，程序選對應階段。</li>
+  <li>終止契約前留意期間：「勞工依勞基法第14條終止契約」「雇主依勞基法第12條懲戒解僱」均為知悉後 30 日。</li>
+  <li>「律師函：勞工請求資遣費等」催告；或「勞資爭議調解申請書」向地方主管機關申請調解。</li>
+  <li>向法院聲請「勞動調解聲請狀」（勞動法庭），調解聲請費可在裁判費試算選「聲請調解」。</li>
+  <li>收到勞動調解委員會的<strong>適當方案</strong>：計算「對勞動調解適當方案提出異議」10 日，需要時用「勞動調解方案異議狀」。</li>
+  <li><strong>調解不成立</strong>：聲請人如不想續行訴訟，須於 10 日內表示反對（期限計算「勞動調解不成立：反對續行訴訟」）；否則續行訴訟。</li>
+  <li>起訴或上訴時，裁判費試算勾選「勞動事件法第12條」，確認僱傭關係、工資、退休金、資遣費部分暫免三分之二。</li>
+  <li>和解用「勞資和解書（合意終止勞動契約）」；工時與顧問時數照常記錄。</li>
+</ol>
+<h3>2.3 仲裁</h3>
+<ol class="steps">
+  <li>確認契約仲裁條款；案件類別選「仲裁」，地位用「仲裁聲請人／仲裁相對人」。</li>
+  <li>「仲裁聲請書」（送中華民國仲裁協會等機構），同時通知他方選定仲裁人；期限計算「他方選定仲裁人」14 日。</li>
+  <li>仲裁庭作成判斷期限：「仲裁庭作成判斷書」自仲裁人接獲選任通知起 6 個月（可延長 3 個月），以月計算。</li>
+  <li>相對人用「仲裁答辯書」。</li>
+  <li>對判斷不服：「撤銷仲裁判斷之訴」30 日不變期間，自判斷書交付或送達起算；書狀用「撤銷仲裁判斷起訴狀」。</li>
+</ol>
+</section>
+
 <!-- 2 -->
 <section id="install">
-<h2>2. 安裝（iPad／Mac）</h2>
-<h3>2.1 取得網址</h3>
+<h2>3. 安裝（iPad／Mac）</h2>
+<h3>3.1 取得網址</h3>
 <p>App 放在本專案的 <code>casebook/</code> 資料夾。若專案已用 GitHub Pages 發佈，網址為 <code>https://&lt;帳號&gt;.github.io/law/casebook/</code>；也可以放在任何靜態網站主機。所有人用的是同一份程式，但資料各自存在自己的裝置中，彼此看不到。</p>
-<h3>2.2 iPad（Safari）</h3>
+<h3>3.2 iPad（Safari）</h3>
 <ol class="steps">
   <li>用 <strong>Safari</strong> 開啟上述網址（其他瀏覽器無法加入主畫面成為獨立 App）。</li>
   <li>點網址列旁的「分享」圖示 → <strong>加入主畫面</strong> → 新增。</li>
   <li>之後從主畫面的「案件簿」圖示開啟，即為全螢幕的獨立 App；圖示上的紅色數字是「今日＋逾期」期日數。</li>
 </ol>
-<h3>2.3 Mac</h3>
+<h3>3.3 Mac</h3>
 <ul>
   <li><strong>Safari（macOS Sonoma 以上）</strong>：開啟網址 → 選單「檔案」→ <strong>加入 Dock</strong>。</li>
   <li><strong>Chrome／Edge</strong>：網址列右側出現「安裝」圖示，點下即安裝為 App，可從啟動台或 Dock 開啟。</li>
 </ul>
-<h3>2.4 離線使用與更新</h3>
+<h3>3.4 離線使用與更新</h3>
 <ul>
   <li>第一次開啟時 App 會把程式存入裝置，之後在法院、捷運等沒有網路的地方都可以使用。</li>
   <li>程式有新版本時，連網開啟 App 會在背景下載；<strong>關閉後再開一次</strong>即為新版。資料不受更新影響。</li>
@@ -192,27 +231,27 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 3 -->
 <section id="ui">
-<h2>3. 畫面導覽與搜尋</h2>
-<h3>3.1 版面</h3>
+<h2>4. 畫面導覽與搜尋</h2>
+<h3>4.1 版面</h3>
 <ul>
-  <li><strong>寬螢幕（Mac、橫放 iPad）</strong>：左側為選單：總覽、行事曆、案件、書狀、存證信函、法律顧問、工時、期限計算、設定，以及<strong>使用說明</strong>。選單下方是計時器（計時中才會顯示）。</li>
-  <li><strong>窄螢幕（直放 iPad、分割畫面）</strong>：選單移到下方標籤列：總覽、行事曆、案件、書狀、顧問、<strong>更多</strong>。「更多」裡面是存證信函、工時、期限計算、設定、使用說明。</li>
+  <li><strong>寬螢幕（Mac、橫放 iPad）</strong>：左側為選單：總覽、行事曆、案件、書狀、存證信函・律師函、契約範本、法律顧問、工時、期限計算、設定，以及<strong>使用說明</strong>。選單下方是計時器（計時中才會顯示）。</li>
+  <li><strong>窄螢幕（直放 iPad、分割畫面）</strong>：選單移到下方標籤列：總覽、行事曆、案件、書狀、顧問、<strong>更多</strong>。「更多」裡面是工時、存證信函、契約、期限計算、設定・備份、使用說明。</li>
   <li>上方標題列右側有搜尋框與該頁的主要按鈕（例如 <span class="ui">＋ 新增</span>）。</li>
 </ul>
-<h3>3.2 全域搜尋</h3>
+<h3>4.2 全域搜尋</h3>
 <p>按 <kbd>⌘</kbd><kbd>K</kbd>（Windows 為 <kbd>Ctrl</kbd><kbd>K</kbd>）或點搜尋框，輸入關鍵字後按 Enter。可同時搜尋：</p>
 <ul>
   <li>案件：案由、委任人、對造、法院、案號、承審法官</li>
   <li>書狀：標題與<strong>內文全文</strong></li>
   <li>期日、存證信函、顧問客戶、工時說明、案件進度紀錄</li>
 </ul>
-<h3>3.3 資料儲存方式</h3>
+<h3>4.3 資料儲存方式</h3>
 <p>App 沒有「儲存」按鈕，<strong>所有輸入都會自動儲存</strong>。表單（對話框）按 <span class="ui">儲存</span> 才寫入；書狀、存證信函、證書等編輯頁則是邊打邊存（約 0.5 秒後），離開頁面前也會自動存檔。</p>
 </section>
 
 <!-- 4 -->
 <section id="settings">
-<h2>4. 初次設定</h2>
+<h2>5. 初次設定</h2>
 <p class="path">位置：左側選單「設定」（窄螢幕：更多 → 設定・備份）。填寫後按 <span class="ui">儲存</span>。</p>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>用途</th></tr>
@@ -226,8 +265,9 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>預設證物編號</td><td>書狀插入證號時的預設字頭（原證、被證、上證、告證、附件）。新書狀會依委任人地位自動判斷：被告、相對人用「被證」，上訴人用「上證」，告訴人用「告證」，其餘用此預設值。</td></tr>
 <tr><td>外觀</td><td>跟隨系統、淺色、深色。</td></tr>
 </table></div>
-<h3>4.1 國定假日表</h3>
-<p>期限計算依此表判斷「末日是否為休息日」。已預載 2026 年行政院人事行政總處公告的假日與 2027 年元旦。</p>
+<p>「設定」頁另有 <strong>Google 日曆・iPhone 行事曆同步</strong> 卡片，設定方式見<a href="#ics">行事曆同步</a>一章。</p>
+<h3>5.1 國定假日表</h3>
+<p>期限計算依此表判斷「末日是否為休息日」。已預載行政院人事行政總處「政府行政機關辦公日曆表」<strong>2025、2026、2027 年</strong>的放假日與補行上班日。你的假日表中完全沒有某一年度時，App 會自動以內建資料補上；計算到沒有資料的年度時，結果下方會出現紅色提醒。</p>
 <ul>
   <li><strong>國定假日</strong>欄：每行一筆，格式 <code>2026-10-10 國慶日</code>（日期後面的說明可省略）。</li>
   <li><strong>補行上班日</strong>欄：週六需上班的日期，該日視為工作日。</li>
@@ -239,7 +279,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 5 -->
 <section id="dash">
-<h2>5. 總覽</h2>
+<h2>6. 總覽</h2>
 <p>開啟 App 的首頁，整理今天要注意的事：</p>
 <ul>
   <li><strong>逾期未完成</strong>（紅色）：日期已過但尚未勾選完成的期日與期限。</li>
@@ -254,14 +294,14 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 6 -->
 <section id="cases">
-<h2>6. 案件管理</h2>
-<h3>6.1 新增案件</h3>
+<h2>7. 案件管理</h2>
+<h3>7.1 新增案件</h3>
 <p class="path">位置：案件 → ＋ 新增（或總覽 → ＋ 案件）</p>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>說明</th></tr>
 <tr><td>案由／案件名稱</td><td>例如「給付貨款」、「傷害」。書狀會帶入案由。</td></tr>
-<tr><td>案件類別</td><td>民事、刑事、行政、家事、勞動、非訟、強制執行、智財、其他。</td></tr>
-<tr><td>審級／程序</td><td>偵查、調解、第一審、第二審、第三審、抗告、再審、執行、非訟、訴願、其他。</td></tr>
+<tr><td>案件類別</td><td>民事、勞動、勞動調解、勞資爭議調解、仲裁、刑事、行政、家事、非訟、強制執行、智財、其他。</td></tr>
+<tr><td>審級／程序</td><td>訴訟外協商、勞資爭議調解、勞動調解、調解、仲裁、偵查、第一審、第二審、第三審、抗告、再審、執行、非訟、訴願、撤銷仲裁判斷、其他。</td></tr>
 <tr><td>委任人、委任人地位</td><td>委任人姓名與在本案的地位（原告、被告、上訴人、告訴人、聲請人…）。書狀當事人欄自動帶入，並自動推得對造地位（原告↔被告、上訴人↔被上訴人等）。</td></tr>
 <tr><td>對造、對造律師</td><td>書狀會把對造放在相對的地位欄。</td></tr>
 <tr><td>法院／機關</td><td>可從清單選擇各地方法院、高等法院、行政法院、地檢署，也可自行輸入。</td></tr>
@@ -274,14 +314,24 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>狀態</td><td>進行中、暫停、結案。案件清單上方可切換進行中／暫停／結案／全部。</td></tr>
 <tr><td>備註</td><td>其他資訊。</td></tr>
 </table></div>
-<h3>6.2 案件頁</h3>
+<h3>7.2 利益衝突檢查</h3>
+<p>新增或編輯案件時，在「委任人」「對造」輸入名稱，表單最下方會即時比對所有其他案件的委任人與對造，以及法律顧問客戶：</p>
+<ul>
+  <li><strong style="color:var(--red)">紅色「可能有利益衝突」</strong>：本案對造曾是本所當事人或顧問客戶，或本案委任人曾是他案對造。</li>
+  <li>一般提示：同名者在他案為同一方（例如同一委任人另有案件），供參考。</li>
+  <li>比對時會忽略空白、標點與「股份有限公司」「有限公司」等字尾；三個字以上的名稱，互相包含也算（例如「大發科技」與「大發科技股份有限公司台北分公司」）。多人可用頓號、逗號分隔。</li>
+  <li>新增法律顧問客戶時也會比對。</li>
+</ul>
+<p>檢查只是提示，是否構成利益衝突仍請依律師倫理規範判斷。</p>
+<h3>7.3 案件頁</h3>
 <p>點清單中的案件開啟案件頁，所有與該案有關的資料集中在這裡：</p>
 <div class="tbl"><table>
 <tr><th>區塊</th><th>可以做的事</th></tr>
 <tr><td>基本資料</td><td><span class="ui">編輯</span> 修改上述欄位；<span class="ui">匯出行事曆</span> 只匯出本案期日。</td></tr>
 <tr><td>期日・期限・待辦</td><td><span class="ui">＋ 新增</span> 期日；<span class="ui">計算期限</span> 開啟期限計算並預先帶入本案；勾選圓圈即完成。</td></tr>
 <tr><td>書狀</td><td><span class="ui">＋ 撰寫書狀</span>，選擇範本後自動帶入本案資料。</td></tr>
-<tr><td>存證信函</td><td><span class="ui">＋ 存證信函</span>，寄件人、收件人預設帶入委任人與對造。</td></tr>
+<tr><td>存證信函・律師函</td><td><span class="ui">＋ 信函</span>，寄件人、收件人預設帶入委任人與對造。</td></tr>
+<tr><td>契約・和解書</td><td><span class="ui">＋ 契約</span>，例如委任契約書、和解書，自動帶入本案當事人與案號。</td></tr>
 <tr><td>工時</td><td><span class="ui">⏱ 計時</span> 對本案開始計時；<span class="ui">＋ 記錄</span> 補登工時；顯示本案總時數與應收金額。</td></tr>
 <tr><td>進度紀錄</td><td>以時間序記錄「與當事人通話」、「收到判決」等事項，可搜尋。</td></tr>
 </table></div>
@@ -289,7 +339,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 7 -->
 <section id="events">
-<h2>7. 期日・期限・待辦</h2>
+<h2>8. 期日・期限・待辦</h2>
 <p class="path">位置：總覽 → ＋ 期日、行事曆 → ＋ 新增，或案件頁 → 期日・期限・待辦 → ＋ 新增</p>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>說明</th></tr>
@@ -310,53 +360,45 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 8 -->
 <section id="cal">
-<h2>8. 行事曆</h2>
+<h2>9. 行事曆</h2>
 <ul>
   <li>月曆以<strong>民國年</strong>顯示，週六日與國定假日標紅，補行上班日不標紅。</li>
   <li>每格顯示當天的庭期、期限、會議、待辦，以及顧問合約到期日（虛擬事件，來自顧問資料）。</li>
   <li>點日期可看當日清單並新增；點事件可編輯。</li>
-  <li>上方按鈕：<span class="ui">從行事曆匯入</span>、<span class="ui">匯出到行事曆</span>、<span class="ui">＋ 新增</span>，詳見<a href="#ics">第 16 章</a>。</li>
+  <li>上方按鈕：<span class="ui">從行事曆匯入</span>、<span class="ui">匯出到行事曆</span>、<span class="ui">＋ 新增</span>，另可按 <span class="ui">⟳ Google 同步</span>（設定 Google 日曆後顯示），詳見<a href="#ics">第 18 章</a>。</li>
 </ul>
 </section>
 
 <!-- 9 -->
 <section id="calc">
-<h2>9. 期限計算</h2>
+<h2>10. 期限計算・裁判費</h2>
 <p class="path">位置：左側選單「期限計算」，或案件頁 → 計算期限</p>
-<h3>9.1 操作步驟</h3>
+<h3>10.1 操作步驟</h3>
 <ol class="steps">
-  <li>選擇<strong>期間種類</strong>（如「民事上訴」），期間天數與法條自動帶出；選「自訂期間」可自行輸入天數。</li>
-  <li>輸入<strong>送達日／起算基準日</strong>（收到判決、裁定的日期）。</li>
-  <li>如為<strong>寄存送達</strong>，勾選後自動加計 10 日（民事訴訟法第 138 條第 2 項，自寄存之日起經 10 日發生效力）。</li>
-  <li>當事人不在法院所在地居住時，輸入<strong>在途期間</strong>天數（依「法院訴訟當事人在途期間標準」）。</li>
+  <li>選擇<strong>期間種類</strong>（依民事、非訟／家事／消債、勞動事件、仲裁、刑事、行政分組），期間長度、法條與起算說明自動帶出。</li>
+  <li>輸入<strong>送達日</strong>或畫面顯示的起算日（例如「提起上訴日」「知悉日」「仲裁人接獲選任通知日」）。</li>
+  <li>選擇<strong>送達方式</strong>：一般送達（當日生效）、寄存送達（經 10 日生效）、公示送達－民事（經 20 日）、公示送達－刑事（經 30 日）。不涉送達的期間（如上訴理由書、回復原狀、勞基法終止）不會出現此欄。</li>
+  <li>需要時輸入<strong>在途期間</strong>天數（依「法院訴訟當事人在途期間標準」）。</li>
   <li>右側「計算結果」逐步列出計算過程與<strong>期間屆滿日</strong>。選擇「加入案件」後按 <span class="ui">加入期日（期限）</span>，即建立一筆附有計算依據的「期限」事件。</li>
 </ol>
-<h3>9.2 內建規則</h3>
+<h3>10.2 內建期間</h3>
 <div class="tbl"><table>
-<tr><th>規則</th><th>期間</th></tr>
-<tr><td>民事上訴</td><td>20 日（民事訴訟法第440條）</td></tr>
-<tr><td>第三審上訴理由補提</td><td>20 日（民事訴訟法第471條第1項）</td></tr>
-<tr><td>民事抗告</td><td>10 日（民事訴訟法第487條）</td></tr>
-<tr><td>民事再審</td><td>30 日（民事訴訟法第500條）</td></tr>
-<tr><td>支付命令異議</td><td>20 日（民事訴訟法第516條）</td></tr>
-<tr><td>家事裁定抗告</td><td>10 日（家事事件法第92條、非訟事件法第42條）</td></tr>
-<tr><td>刑事上訴</td><td>20 日（刑事訴訟法第349條）</td></tr>
-<tr><td>刑事抗告</td><td>10 日（刑事訴訟法第406條）</td></tr>
-<tr><td>聲請再議</td><td>10 日（刑事訴訟法第256條）</td></tr>
-<tr><td>聲請准許提起自訴</td><td>10 日（刑事訴訟法第258條之1）</td></tr>
-<tr><td>刑事上訴理由補提</td><td>20 日（刑事訴訟法第361條第3項、第382條）</td></tr>
-<tr><td>行政訴訟上訴</td><td>20 日（行政訴訟法第241條）</td></tr>
-<tr><td>行政訴訟抗告</td><td>10 日（行政訴訟法第268條）</td></tr>
-<tr><td>提起訴願</td><td>30 日（訴願法第14條）</td></tr>
-<tr><td>撤銷訴訟起訴</td><td>60 日（行政訴訟法第106條；法定為二個月，請另核對月數計算）</td></tr>
-<tr><td>自訂期間</td><td>自行輸入</td></tr>
+<tr><th>分類</th><th>期間</th></tr>
+<tr><td>民事</td><td>上訴 20 日（§440）、第三審上訴理由書 20 日（§471 I，自提起上訴）、抗告 10 日（§487）、再審之訴 30 日（§500 I）、支付命令異議 20 日（§516 I）、聲請補充判決 20 日（§233 I）、對司法事務官處分異議 10 日（§240-4 I）、聲請回復原狀 10 日（§164 I）〔民事訴訟法〕</td></tr>
+<tr><td>非訟／家事／消債</td><td>家事裁定抗告、非訟事件抗告、消債事件抗告，各 10 日</td></tr>
+<tr><td>勞動事件</td><td>對勞動調解適當方案異議 10 日（勞動事件法§29）、勞動調解不成立反對續行訴訟 10 日（同法§31 I）、勞工依勞基法§14 終止契約 30 日（§14 II）、雇主依勞基法§12 懲戒解僱 30 日（§12 II）</td></tr>
+<tr><td>仲裁</td><td>他方選定仲裁人 14 日（仲裁法§11 I）、仲裁庭作成判斷書 6 個月（§21 I，得延長 3 個月）、撤銷仲裁判斷之訴 30 日（§41 II）</td></tr>
+<tr><td>刑事</td><td>上訴 20 日（§349）、第三審上訴理由書 20 日（§382 I）、抗告 10 日（§406）、準抗告 10 日（§416 III）、聲請再議 10 日（§256 I）、聲請准許提起自訴 10 日（§258-1 I）〔刑事訴訟法〕</td></tr>
+<tr><td>行政</td><td>訴願 30 日（訴願法§14 I）、撤銷訴訟起訴 2 個月（行政訴訟法§106 I）、行政訴訟上訴 20 日（§241）、抗告 10 日（§268）</td></tr>
+<tr><td>自訂</td><td>自訂天數（補正期間等）、自訂月數</td></tr>
 </table></div>
-<p>法規修正時請以「自訂期間」計算。</p>
-<h3>9.3 計算方式</h3>
+<p>法規修正或其他期間，請用「自訂」計算。</p>
+<h3>10.3 計算方式</h3>
 <ul>
   <li><strong>始日不算入</strong>（民法第 120 條第 2 項）：從送達（生效）的次日起算。</li>
+  <li><strong>以月定期間</strong>（民法第 121 條第 2 項）：起算日為某月 1 日者，以最後一個月月底為末日；否則以最後一個月與起算日相當日之前一日為末日，無相當日者以該月末日為末日。</li>
   <li><strong>末日遇休息日順延</strong>（民法第 122 條）：末日為週六、週日或國定假日時，順延至次一工作日。補行上班日視為工作日。</li>
-  <li>寄存送達：先加 10 日得出生效日，再從生效日次日起算期間。</li>
+  <li>寄存送達、公示送達：先加 10／20／30 日得出生效日，再從生效日次日起算。</li>
   <li>在途期間：加在法定期間之後一起計算。</li>
 </ul>
 <h4>範例</h4>
@@ -369,31 +411,50 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 期間屆滿日 115/12/28（週一）
 
 若為寄存送達（12/05 寄存）：12/15 發生送達效力，
-自 12/16 起算 20 日 → 116/01/04</pre>
-<div class="warn"><b>提醒：</b>計算結果僅供參考，請務必自行核對送達證書與實際假日。</div>
+自 12/16 起算 20 日 → 116/01/04
+
+撤銷訴訟起訴 2 個月，116/01/30 收受訴願決定：
+自 116/01/31 起算，末日為 116/03/30（3/31 之前一日）</pre>
+<h3>10.4 裁判費試算</h3>
+<p>同一頁下方的「裁判費試算」卡片：</p>
+<div class="tbl"><table>
+<tr><th>種類</th><th>計算</th></tr>
+<tr><td>財產權起訴（第一審）</td><td>民事訴訟法第 77 條之 13：10 萬元以下 1,000 元；逾 10 萬至 100 萬元部分每萬元 100 元；逾 100 萬至 1,000 萬元部分每萬元 90 元；逾 1,000 萬至 1 億元部分每萬元 80 元；逾 1 億至 10 億元部分每萬元 70 元；逾 10 億元部分每萬元 60 元；不滿萬元以萬元計。勾選「依臺灣高等法院提高徵收額數標準」時，每萬元費率依序為 110、99、88、77、66 元。</td></tr>
+<tr><td>財產權上訴</td><td>第一審額數加徵十分之五（§77-16）。</td></tr>
+<tr><td>非財產權</td><td>起訴 3,000 元，上訴 4,500 元。</td></tr>
+<tr><td>聲請調解（含勞動調解）</td><td>§77-20：未滿 10 萬免徵；10 萬以上未滿 100 萬 1,000；未滿 500 萬 2,000；未滿 1,000 萬 3,000；1,000 萬以上 5,000。調解不成立後起訴者可扣抵。</td></tr>
+<tr><td>其他</td><td>支付命令 500 元、抗告 1,000 元、假扣押／假處分 1,000 元、本票裁定依非訟事件法第 13 條級距。</td></tr>
+<tr><td>勞動事件法第 12 條</td><td>勾選後，勞工或工會就確認僱傭關係、給付工資、退休金或資遣費起訴或上訴，暫免徵收三分之二，顯示應繳的三分之一。</td></tr>
+</table></div>
+<pre class="calc">標的 1,000,000 元，第一審（含提高徵收）：1,000 ＋ 90 萬 × 110 ＝ 10,900 元
+同額上訴：10,900 × 1.5 ＝ 16,350 元
+勞工請求資遣費 1,000,000 元起訴：10,900 ÷ 3 ≒ 3,634 元</pre>
+<div class="warn"><b>提醒：</b>期限與裁判費計算結果僅供參考，請務必自行核對送達證書、實際假日與法院核定的標的價額。</div>
 </section>
 
 <!-- 10 -->
 <section id="briefs">
-<h2>10. 書狀撰寫</h2>
-<h3>10.1 建立書狀</h3>
+<h2>11. 書狀撰寫</h2>
+<h3>11.1 建立書狀</h3>
 <p class="path">位置：書狀 → ＋ 新增，或案件頁 → ＋ 撰寫書狀</p>
 <p>選擇範本與案件後，App 會帶入：法院、案號、股別、案由、訴訟標的金額、當事人（含地位、住址欄位）、代理人（你的姓名、事務所地址、電話）、具狀日期。</p>
 <div class="tbl"><table>
 <tr><th>類別</th><th>範本</th></tr>
-<tr><td>民事</td><td>民事起訴狀、答辯狀、準備書狀、上訴狀、抗告狀、聲請狀、聲請調查證據狀、陳報狀</td></tr>
-<tr><td>刑事</td><td>刑事告訴狀、辯護意旨狀、上訴理由狀</td></tr>
-<tr><td>行政</td><td>行政訴訟起訴狀、訴願書</td></tr>
+<tr><td>民事（16）</td><td>民事起訴狀、答辯狀、準備書狀、上訴狀、抗告狀、聲請狀、聲請調查證據狀、陳報狀、上訴理由狀、爭點整理狀、言詞辯論意旨狀、調解聲請狀、支付命令聲請狀、聲請假扣押狀、強制執行聲請狀、撤回起訴狀</td></tr>
+<tr><td>勞動事件・勞資爭議（4）</td><td>勞動調解聲請狀、勞動事件起訴狀、勞動調解方案異議狀（自動填「勞動法庭」）、勞資爭議調解申請書（收件機關為地方勞動主管機關）</td></tr>
+<tr><td>仲裁（3）</td><td>仲裁聲請書、仲裁答辯書（收件機構預設中華民國仲裁協會，可改）、撤銷仲裁判斷起訴狀</td></tr>
+<tr><td>刑事（3）</td><td>刑事告訴狀、辯護意旨狀、上訴理由狀</td></tr>
+<tr><td>行政（2）</td><td>行政訴訟起訴狀、訴願書</td></tr>
 <tr><td>其他</td><td>空白書狀</td></tr>
 </table></div>
-<h3>10.2 編輯畫面</h3>
+<h3>11.2 編輯畫面</h3>
 <p>寬螢幕時左側為編輯、右側為即時 A4 預覽；窄螢幕時以分頁切換 <span class="ui">書狀資料</span>、<span class="ui">內文</span>、<span class="ui">預覽</span>。</p>
 <ul>
   <li><strong>書狀資料</strong>：狀別、法院、案號、股別、當事人（可新增多位，每位填地位、姓名、住址等）、具狀人、證物名稱、日期、狀態。</li>
   <li><kbd>⌘</kbd><kbd>S</kbd> 立即儲存、<kbd>⌘</kbd><kbd>P</kbd> 列印（平常已自動儲存）。</li>
   <li><strong>內文</strong>：純文字輸入，App 依下列規則排版。</li>
 </ul>
-<h3>10.3 內文排版規則</h3>
+<h3>11.3 內文排版規則</h3>
 <div class="tbl"><table>
 <tr><th>輸入</th><th>效果</th></tr>
 <tr><td><code># 訴之聲明</code></td><td>行首「# 」為置中標題（例如「訴之聲明」「事實及理由」）。</td></tr>
@@ -409,7 +470,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 # 事實及理由
 一、兩造於114年3月1日簽訂買賣契約（原證1）。
 （一）……</pre>
-<h3>10.4 工具列</h3>
+<h3>11.4 工具列</h3>
 <div class="tbl"><table>
 <tr><th>按鈕</th><th>作用</th></tr>
 <tr><td>標題</td><td>在本行開頭加「# 」。</td></tr>
@@ -419,9 +480,9 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>新臺幣</td><td>插入「新臺幣」。</td></tr>
 <tr><td>鈞院</td><td>插入「鈞院」。</td></tr>
 </table></div>
-<h3>10.5 證物清單</h3>
+<h3>11.5 證物清單</h3>
 <p>內文中出現的「原證1」「被證2」等會自動列入「證物名稱及件數」清單；在書狀資料中為每個證號填寫名稱（例如「買賣契約影本」）即可。刪除內文中的證號，清單也會同步移除。</p>
-<h3>10.6 輸出與狀態</h3>
+<h3>11.6 輸出與狀態</h3>
 <ul>
   <li><span class="ui">預覽</span>：顯示 A4 排版結果。</li>
   <li><span class="ui">列印／PDF</span>：A4、標楷體；在列印對話框選「儲存為 PDF」即可存檔或電子遞狀。</li>
@@ -434,9 +495,10 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 11 -->
 <section id="letters">
-<h2>11. 存證信函</h2>
-<p class="path">位置：存證信函 → ＋ 新增，或案件頁 → ＋ 存證信函</p>
-<h3>11.1 範本</h3>
+<h2>12. 存證信函・律師函</h2>
+<p>同一個模組提供兩種格式，在信函的「寄件資料 → 格式」可隨時切換：<strong>存證信函</strong>（郵局用紙，10 行 × 20 格）與<strong>律師函</strong>（事務所信箋，主旨＋說明，可掛號或 Email 寄送）。</p>
+<p class="path">位置：存證信函・律師函 → ＋ 撰寫信函，或案件頁 → ＋ 信函</p>
+<h3>12.1 範本</h3>
 <ol>
   <li>催告清償借款</li>
   <li>催告給付租金並終止租約（民法第 440 條）</li>
@@ -446,7 +508,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
   <li>勞工終止勞動契約</li>
   <li>律師函</li>
 </ol>
-<h3>11.2 欄位</h3>
+<h3>12.2 欄位</h3>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>說明</th></tr>
 <tr><td>名稱（內部用）</td><td>只用於清單辨識，不印出。</td></tr>
@@ -458,7 +520,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>催告期間（函到 N 日內）</td><td>例如 7，配合交寄日可加入回覆期限。</td></tr>
 <tr><td>內文</td><td>直接打字，App 自動排入格子。</td></tr>
 </table></div>
-<h3>11.3 自動排版規則</h3>
+<h3>12.3 自動排版規則</h3>
 <ul>
   <li>依郵局「存證信函用紙」：每頁 <strong>10 行 × 20 格</strong>，每格一字。</li>
   <li>英文字母、數字、標點自動轉成<strong>全形</strong>，一字一格。</li>
@@ -466,19 +528,62 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
   <li>自動計算頁數並填入「本存證信函共○頁」。</li>
   <li>編輯時顯示游標位置「第○頁第○行第○格」：郵局要求塗改處需在備註欄註明位置，用這個對照最方便。</li>
 </ul>
-<h3>11.4 寄出</h3>
+<h3>12.4 寄出</h3>
 <ol class="steps">
   <li>按 <span class="ui">列印／PDF</span>。郵局需一式三份（寄件人、收件人、郵局各一），請印三份或影印。</li>
   <li>寄出後回到 App，填寫<strong>交寄日</strong>、郵局、存證號碼，狀態改為「已寄出」。</li>
   <li>按 <span class="ui">加入回覆期限到行事曆</span>，App 以「交寄翌日送達」估算，加上「函到 N 日內」並依民法第 122 條順延，開啟一筆預填好的「期限」事件，確認後儲存。</li>
 </ol>
+<h3>12.5 律師函（事務所信箋格式）</h3>
+<p>建立信函時選上方「律師函」範本：</p>
+<ul>
+  <li><strong>範本</strong>：催告給付款項、侵權警告（停止侵害）、終止（解除）契約通知、勞工請求資遣費等、回覆函。</li>
+  <li><strong>版面</strong>：信箋抬頭為「設定」中的事務所名稱、地址、電話；下方依序為「律師函」、發文日期、發文字號、受文者（含地址）、副本、附件，接著<strong>主旨</strong>與<strong>說明</strong>（一、（一）自動縮排），最後為事務所與律師署名。</li>
+  <li><strong>自動帶入</strong>：選了案件時，受文者為對造，副本為委任人，主旨與說明中的委任人姓名自動填入，函到期間預設 7 日。</li>
+  <li><strong>欄位</strong>：「發文日期」「發文字號」「主旨」在左側寄件資料中編輯；存證號碼與郵局欄位只在存證信函格式顯示。</li>
+  <li>寄出後填「寄出日」，同樣可按 <span class="ui">加入回覆期限到行事曆</span>。</li>
+  <li>重要的律師函若需留存證據，可切換為「存證信函」格式，由郵局寄送。</li>
+</ul>
 <div class="note"><b>說明：</b>回覆期限是以「交寄翌日」推估，實際應以收件人收受日起算；收到回執後可再修改該期限事件的日期。</div>
 </section>
 
+
+<!-- contracts -->
+<section id="contracts">
+<h2>13. 契約範本</h2>
+<p class="path">位置：左側選單「契約範本」（窄螢幕：更多 → 契約）；也可從案件頁「＋ 契約」或顧問頁「顧問契約」建立</p>
+<h3>13.1 範本</h3>
+<div class="tbl"><table>
+<tr><th>類別</th><th>範本</th></tr>
+<tr><td>律師業務</td><td>委任契約書（訴訟／非訟委任）、法律顧問契約書</td></tr>
+<tr><td>和解</td><td>和解書（民事）</td></tr>
+<tr><td>勞動</td><td>勞資和解書（合意終止勞動契約）、勞動契約書</td></tr>
+<tr><td>商務</td><td>保密協議書、買賣契約書、承攬契約書</td></tr>
+<tr><td>民事</td><td>借款契約書、租賃契約書（非住宅簡式）、授權書（委託書）</td></tr>
+<tr><td>其他</td><td>空白契約</td></tr>
+</table></div>
+<h3>13.2 自動帶入</h3>
+<ul>
+  <li><strong>連結案件</strong>：甲方為委任人、乙方為對造（委任契約則乙方為你與事務所），案由、案號填入前言與條文。</li>
+  <li><strong>連結顧問客戶</strong>（法律顧問契約書）：客戶名稱、統一編號、地址，聘期（民國年）、服務範圍、每期約定時數、超時費率、顧問費與計收方式全部帶入，與「法律顧問」模組的資料一致。</li>
+  <li>未填資料的位置以「○○」標示，方便逐一補齊。</li>
+</ul>
+<h3>13.3 編輯</h3>
+<ul>
+  <li><strong>契約資料</strong>：契約名稱、狀態（草稿／定稿／已簽署）、案件、顧問客戶、簽約日、份數。</li>
+  <li><strong>當事人</strong>：每位填地位（甲方、乙方…）、姓名或公司名稱、代表人／法定代理人、統一編號／身分證字號、地址；可新增丙方、丁方。簽署欄依此自動產生。</li>
+  <li><strong>前言</strong>：例如「甲乙雙方同意訂立本契約，條款如下：」。</li>
+  <li><strong>條文</strong>：每條以「第一條　標題」開頭，下一行寫內容，項款用 一、（一）。按 <span class="ui">＋ 條</span> 插入下一條；增刪條文後按 <span class="ui">條號重新編排</span>，全部條號依序改為第一條、第二條…。</li>
+  <li>工具列另有「新臺幣○元」「○年○月○日」「違約金」「合意管轄」等常用片語。</li>
+</ul>
+<h3>13.4 輸出</h3>
+<p><span class="ui">列印／PDF</span>（A4）或 <span class="ui">下載 Word</span>。版面為：標題、立契約書人、前言、條文、份數、各方簽署欄（簽章、代表人、統一編號、地址）、中華民國年月日。</p>
+<div class="warn"><b>提醒：</b>範本僅為起草參考，請依個案事實與最新法令修改；住宅租賃請依內政部「住宅租賃定型化契約應記載及不得記載事項」。</div>
+</section>
 <!-- 12 -->
 <section id="retainers">
-<h2>12. 法律顧問與時數管理</h2>
-<h3>12.1 新增顧問合約</h3>
+<h2>14. 法律顧問與時數管理</h2>
+<h3>14.1 新增顧問合約</h3>
 <p class="path">位置：法律顧問 → ＋ 新增</p>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>說明</th></tr>
@@ -492,12 +597,12 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>已續約／不需到期提醒</td><td>勾選後不再顯示到期提醒。</td></tr>
 <tr><td>服務範圍、備註</td><td>契約約定的服務項目，例如「法律諮詢、契約審閱，不含訴訟」。</td></tr>
 </table></div>
-<h3>12.2 顧問頁與時數使用</h3>
+<h3>14.2 顧問頁與時數使用</h3>
 <ul>
   <li><strong>時數使用</strong>：本期進度條：已用／剩餘時數，達 80% 變黃、超過 100% 變紅並顯示超出時數與<strong>超時費用</strong>。</li>
   <li><strong>各期使用紀錄</strong>：列出每一期的已用、約定、超時時數，並可切換期間查看該期每筆工時。</li>
   <li><strong>相關案件</strong>：收費方式為「顧問案件」並選此客戶的案件。</li>
-  <li>按鈕：<span class="ui">編輯</span>、<span class="ui">公會證書套印</span>、<span class="ui">顧問證書</span>、<span class="ui">⏱ 開始計時</span>、<span class="ui">＋ 記錄工時</span>。</li>
+  <li>按鈕：<span class="ui">編輯</span>、<span class="ui">公會證書套印</span>、<span class="ui">顧問證書</span>、<span class="ui">顧問契約</span>（產生已帶入條件的法律顧問契約書）、<span class="ui">⏱ 開始計時</span>、<span class="ui">＋ 記錄工時</span>。</li>
   <li><span class="ui">列印時數報表</span>：產生「法律顧問服務時數報表」，列出期間內每筆服務日期、內容、時數與小計，可列印或存 PDF 寄給客戶。</li>
   <li><span class="ui">匯出 CSV</span>：可用 Excel／Numbers 開啟。</li>
 </ul>
@@ -506,8 +611,8 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 13 -->
 <section id="time">
-<h2>13. 工時與計時器</h2>
-<h3>13.1 記錄工時</h3>
+<h2>15. 工時與計時器</h2>
+<h3>15.1 記錄工時</h3>
 <p class="path">位置：工時 → ＋ 記錄工時，或案件頁 → ＋ 記錄、顧問頁 → ＋ 記錄工時</p>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>說明</th></tr>
@@ -520,14 +625,14 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>客戶、費率（未分類時）</td><td>對象為未分類時可填客戶名稱與費率。</td></tr>
 <tr><td>計費／計入顧問時數</td><td>取消勾選即為不計費（例如內部研究），不計入顧問用量與應收。</td></tr>
 </table></div>
-<h3>13.2 計時器</h3>
+<h3>15.2 計時器</h3>
 <ul>
   <li>從案件頁、顧問頁或工時頁按 <span class="ui">⏱ 計時</span> 開始；計時器出現在側欄（窄螢幕在上方），切換頁面仍持續。</li>
   <li><strong>重新整理、關閉 App 再開，計時仍繼續</strong>（以開始時間計算）。</li>
   <li>按停止後會開啟工時表單，時數已依「計時進位單位」進位，填寫說明後儲存。</li>
   <li>同一時間只能有一個計時器。</li>
 </ul>
-<h3>13.3 統計與匯出</h3>
+<h3>15.3 統計與匯出</h3>
 <ul>
   <li>上方以 ‹ › 切換月份（或全部期間）、選擇承辦人篩選，<span class="ui">清除篩選</span> 回到預設。</li>
   <li>統計：筆數、總時數、可計費時數、<strong>計時案件應收（元）</strong>；「依對象統計」以長條圖顯示各客戶／案件時數。</li>
@@ -537,22 +642,22 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 14 -->
 <section id="cert">
-<h2>14. 顧問證書產生器（事務所自行出具）</h2>
+<h2>16. 顧問證書產生器（事務所自行出具）</h2>
 <p class="path">位置：法律顧問 → 點選客戶 → 顧問證書</p>
-<p>用 A4 紙列印事務所自己出具的「法律顧問證書」，或由客戶公司出具的「聘書」。（若要使用律師公會販售的卡紙，請看<a href="#card">第 15 章</a>。）</p>
-<h3>14.1 自動帶入</h3>
+<p>用 A4 紙列印事務所自己出具的「法律顧問證書」，或由客戶公司出具的「聘書」。（若要使用律師公會販售的卡紙，請看<a href="#card">第 17 章</a>。）</p>
+<h3>16.1 自動帶入</h3>
 <ul>
   <li>客戶名稱、顧問律師、聘期（民國年月日）、事務所與主持律師。</li>
   <li><strong>證書字號</strong>：依設定的字軌與年度自動編號，例如「律顧字第115001號」，同年度依序遞增，可手動修改。</li>
 </ul>
-<h3>14.2 樣式</h3>
+<h3>16.2 樣式</h3>
 <ul>
   <li><strong>種類</strong>：顧問證書（事務所出具）／聘書（公司出具）。切換後可按「依種類還原預設文字」。</li>
   <li><strong>方向</strong>：A4 橫式或 A4 直式。</li>
   <li><strong>配色</strong>：藏青・金、酒紅・金、墨綠・金，或<strong>黑白（省墨）</strong>。皆有花紋外框與防偽底紋。</li>
   <li>可選擇顯示英文副標、顯示事務所地址電話。</li>
 </ul>
-<h3>14.3 自訂本文</h3>
+<h3>16.3 自訂本文</h3>
 <p>標題、證書字號、本文、出具人、出具日期都可以修改，本文與出具人中的以下代碼會自動代入：</p>
 <div class="tbl"><table>
 <tr><th>代碼</th><th>代入內容</th></tr>
@@ -562,7 +667,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td><code>{事務所}</code></td><td>事務所名稱</td></tr>
 <tr><td><code>{主持律師}</code></td><td>主持律師姓名</td></tr>
 </table></div>
-<h3>14.4 印章與列印</h3>
+<h3>16.4 印章與列印</h3>
 <ul>
   <li>可上傳事務所印章圖檔（建議去背 PNG），會疊印在出具人位置；不上傳則留白，印出後蓋實體章。印章圖檔存在本機並納入備份。</li>
   <li>按 <span class="ui">列印／PDF</span>，在列印對話框中：
@@ -577,10 +682,10 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 15 -->
 <section id="card">
-<h2>15. 公會證書卡紙套印</h2>
+<h2>17. 公會證書卡紙套印</h2>
 <p class="path">位置：法律顧問 → 點選客戶 → 公會證書套印</p>
 <p>在向臺北律師公會購買的「法律顧問證書」卡紙上，<strong>只印出要填寫的部分</strong>，卡紙上原有的文字、花框、公會章不會重印。</p>
-<h3>15.1 套印欄位</h3>
+<h3>17.1 套印欄位</h3>
 <div class="tbl"><table>
 <tr><th>欄位</th><th>位置與說明</th></tr>
 <tr><td>受聘客戶</td><td>「茲」字之後；名稱太長時自動縮小字級以塞進欄寬。</td></tr>
@@ -590,7 +695,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>出具日期</td><td>證書最下方「中華民國○年○月○日」。</td></tr>
 </table></div>
 <p>資料自動從顧問合約帶入，也可在「證書資料」區直接改（只影響這次列印，不改合約）。可選擇月、日是否<strong>補零</strong>（例：01 月 06 日），並記錄<strong>卡紙編號</strong>。</p>
-<h3>15.2 第一次使用：校正位置</h3>
+<h3>17.2 第一次使用：校正位置</h3>
 <p>App 已依公會卡紙預設好位置，但每台印表機進紙都有偏差，建議第一次照以下步驟校正：</p>
 <ol class="steps">
   <li><strong>（建議）上傳掃描圖</strong>：用掃描器或手機正上方拍攝一張空白卡紙，在「紙張與整體校正」上傳，可調整透明度。掃描圖只用於畫面對位，<strong>不會列印</strong>；不用時按「移除掃描圖」。</li>
@@ -600,14 +705,14 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
   <li><strong>整體偏移</strong>：若所有欄位都往同一方向偏，在「紙張與整體校正」調整<strong>整體右移／下移</strong>（mm，可填負數），不必逐一移動欄位。</li>
   <li><strong>先用白紙試印</strong>：按 <span class="ui">套印列印</span> 先印在白紙上與卡紙重疊比對，確定無誤再放入卡紙正式列印。</li>
 </ol>
-<h3>15.3 紙張與字型</h3>
+<h3>17.3 紙張與字型</h3>
 <ul>
   <li>卡紙尺寸：A4（210×297）、B5（182×257）、A5（148×210）或自訂寬高（mm）。更換尺寸時，欄位會依比例縮放。</li>
   <li>字型：標楷、明體、黑體。</li>
   <li><span class="ui">還原預設版面</span>：欄位、紙張、校正值回到出廠設定。</li>
   <li>版面設定為<strong>所有顧問客戶共用</strong>，校正一次即可，並納入備份。</li>
 </ul>
-<h3>15.4 列印注意事項</h3>
+<h3>17.4 列印注意事項</h3>
 <ul>
   <li>列印對話框的<strong>紙張大小必須與 App 設定相同</strong>，縮放選「<strong>100%／實際大小</strong>」，不可選「符合頁面大小」，否則位置會跑掉。</li>
   <li>卡紙較厚，建議使用印表機的<strong>手動進紙槽</strong>，並注意放置的正反面與上下方向（先用白紙做記號測試一次）。</li>
@@ -617,9 +722,38 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 16 -->
 <section id="ics">
-<h2>16. 個人行事曆雙向同步</h2>
-<p>透過標準的 <code>.ics</code> 行事曆檔案與 Apple 行事曆、Google 日曆、Outlook 交換資料。</p>
-<h3>16.1 匯出到個人行事曆</h3>
+<h2>18. Google 日曆・iPhone 行事曆同步</h2>
+<p>有兩種方式：<strong>Google 日曆雙向同步</strong>（建議，自動、可搭配 iPhone）與 <strong>.ics 檔案匯出入</strong>（不需帳號）。</p>
+<h3>18.1 Google 日曆雙向同步</h3>
+<h4>第一次設定（約 10 分鐘，只需做一次）</h4>
+<p>Google 規定網頁 App 要用你自己的「OAuth 用戶端 ID」才能存取你的日曆。資料直接在你的裝置與 Google 之間傳送，不經過其他伺服器。</p>
+<ol class="steps">
+  <li>到 Google Cloud Console（console.cloud.google.com），建立一個專案（名稱例如「律師案件簿」）。</li>
+  <li>「API 和服務 → 程式庫」搜尋 <strong>Google Calendar API</strong> → 啟用。</li>
+  <li>「API 和服務 → OAuth 同意畫面」：使用者類型選「外部」，填 App 名稱與你的 Email；在「測試使用者」加入你自己的 Google 帳號（保持測試狀態即可自用）。</li>
+  <li>「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」：應用程式類型選<strong>網頁應用程式</strong>；「已授權的 JavaScript 來源」填本 App 的網址來源，例如 <code>https://帳號.github.io</code>（只填到網域，不含 /law/casebook/）。</li>
+  <li>複製產生的「用戶端 ID」（結尾為 <code>.apps.googleusercontent.com</code>），貼到 App「設定 → Google 日曆・iPhone 行事曆同步 → Google OAuth 用戶端 ID」，按 <span class="ui">儲存</span>。</li>
+  <li>按 <span class="ui">選擇日曆</span>，登入 Google 並同意存取日曆，選「建立新日曆『律師案件簿』」（建議）或既有日曆。選定後立即進行第一次同步。</li>
+</ol>
+<h4>同步方式</h4>
+<ul>
+  <li><strong>App → Google</strong>：期日（庭期、期限、會議、待辦、其他）寫入選定的日曆，標題為「【類別】標題－案件」，附提醒（依「提前提醒（日）」與開庭前 1 小時）與顏色；改期、改內容會更新原事件；勾選完成的事件標題前加「✔︎」；在 App 刪除的事件會從 Google 刪除。</li>
+  <li><strong>Google → App</strong>：在 Google 日曆或 iPhone 上<strong>移動日期、改時間、地點、標題</strong>，同步時更新回 App 原紀錄；在該日曆<strong>新增</strong>的行程會建立為 App 事件（標題含開庭、調解、言詞辯論者自動判為庭期，並依案號、委任人、案由對應案件）；在 Google 刪除 App 建立的事件，App 保留原紀錄但不再寫回 Google。</li>
+  <li><strong>兩邊都改</strong>：以較晚修改的一方為準。</li>
+  <li><strong>何時同步</strong>：按 <span class="ui">立即同步</span>（設定頁），或行事曆頁的 <span class="ui">⟳ Google 同步</span>。勾選「自動同步」後，登入期間開啟 App 及每次修改期日都會自動同步。Google 的登入授權約 1 小時有效，逾時後再按一次同步即會重新登入。</li>
+  <li><strong>範圍</strong>：過去 60 日至未來 2 年；顧問合約到期提醒不寫入 Google。</li>
+  <li><span class="ui">中斷連結</span>：停止同步，Google 日曆中已同步的事件保留。</li>
+</ul>
+<h4>iPhone／iPad／Mac 行事曆</h4>
+<ol class="steps">
+  <li>iPhone「設定 → App → 行事曆 → 行事曆帳號 → 加入帳號 → Google」（舊版 iOS：設定 → 行事曆 → 帳號），登入同一個 Google 帳號並開啟「行事曆」。</li>
+  <li>開啟 iPhone 行事曆 App → 下方「行事曆」，確認「律師案件簿」已勾選。</li>
+  <li>之後 App 同步到 Google 的期日會自動出現在 iPhone；在 iPhone 上對「律師案件簿」日曆新增或改期，回到 App 同步即帶回。Mac 行事曆在「系統設定 → Internet 帳號」加入 Google 亦同。</li>
+</ol>
+<div class="tip"><b>建議：</b>iPad 上的 App 與 iPhone 行事曆透過同一個 Google 日曆串接，形成「App ⇄ Google ⇄ iPhone」雙向同步；但 App 本身的資料（案件、書狀等）仍需以備份在 iPad 與 Mac 之間搬移。</div>
+<h3>18.2 .ics 檔案匯出入</h3>
+<p>透過標準的 <code>.ics</code> 行事曆檔案與 Apple 行事曆、Google 日曆、Outlook 交換資料，不需設定帳號。</p>
+<h4>匯出到個人行事曆</h4>
 <p class="path">位置：行事曆 → 匯出到行事曆；設定 → 匯出期日到行事曆；案件頁 → 匯出行事曆</p>
 <ul>
   <li><strong>範圍</strong>：今天以後、近 30 日起、全部。</li>
@@ -637,7 +771,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
   <li><strong>Outlook</strong>：檔案 → 開啟與匯出 → 匯入／匯出，或直接開啟 .ics。</li>
 </ul>
 <div class="note"><b>不會重複：</b>每筆事件有固定識別碼。日期改了再匯出一次，Apple 行事曆與 Outlook 會<strong>更新原事件</strong>而不是新增一筆。（Google 日曆匯入對已存在事件的更新支援有限，若日期變更較多，可刪除該日曆後重新匯入。）</div>
-<h3>16.2 從個人行事曆匯入</h3>
+<h4>從個人行事曆匯入</h4>
 <p class="path">位置：行事曆 → 從行事曆匯入；設定 → 從行事曆匯入</p>
 <ol class="steps">
   <li>先從行事曆匯出 .ics 檔：
@@ -665,7 +799,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 17 -->
 <section id="backup">
-<h2>17. 備份與跨裝置</h2>
+<h2>19. 備份與跨裝置</h2>
 <p class="path">位置：設定 → 資料</p>
 <div class="tbl"><table>
 <tr><th>按鈕</th><th>作用</th></tr>
@@ -674,7 +808,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <tr><td>載入範例資料</td><td>加入示範資料。</td></tr>
 <tr><td>清除全部資料</td><td>刪除本裝置所有資料（會再確認一次，無法復原）。請先匯出備份。</td></tr>
 </table></div>
-<h3>17.1 在 iPad 與 Mac 之間搬移</h3>
+<h3>19.1 在 iPad 與 Mac 之間搬移</h3>
 <ol class="steps">
   <li>在 Mac 按 <span class="ui">匯出備份</span>，存到 <strong>iCloud Drive</strong>。</li>
   <li>在 iPad 開啟 App → 設定 → <span class="ui">匯入（合併）</span> → 從「檔案」App 的 iCloud Drive 選擇該備份檔。</li>
@@ -686,7 +820,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 18 -->
 <section id="keys">
-<h2>18. 快速鍵（Mac 與 iPad 外接鍵盤）</h2>
+<h2>20. 快速鍵（Mac 與 iPad 外接鍵盤）</h2>
 <div class="tbl"><table>
 <tr><th>按鍵</th><th>作用</th></tr>
 <tr><td><kbd>⌘</kbd><kbd>K</kbd></td><td>全域搜尋</td></tr>
@@ -700,7 +834,7 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 19 -->
 <section id="faq">
-<h2>19. 常見問題</h2>
+<h2>21. 常見問題</h2>
 <h4>問：資料存在哪裡？會不會被別人看到？</h4>
 <p>只存在你這台裝置瀏覽器的本機資料庫（IndexedDB），App 沒有伺服器，不會傳送任何資料。其他人開啟同一個網址看到的是他們自己的空白資料。</p>
 <h4>問：換了新 iPad／新 Mac 怎麼辦？</h4>
@@ -715,6 +849,10 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 <p>檢查：(1) 送達日是否正確、是否為寄存送達；(2) 是否需要在途期間；(3) 假日表是否已包含該年度假日或臨時停班日。畫面上的「計算過程」會列出每一步。</p>
 <h4>問：從 Google 日曆匯入時看不到某些行程？</h4>
 <p>確認匯入的是正確的日曆檔（Google 會為每個日曆各產生一個 .ics），以及預覽中是否設定了只匯入某日期之後的事件。</p>
+<h4>問：按「選擇日曆」或「立即同步」沒有出現 Google 登入視窗？</h4>
+<p>請允許本網站的彈出式視窗（Safari：設定 → Safari → 關閉「阻擋彈出式視窗」，或於網址列允許）。若出現「redirect_uri_mismatch」或「origin 不符」，請確認 Google Cloud 憑證的「已授權的 JavaScript 來源」與 App 網址的網域完全一致（含 https://）。若出現「存取權遭拒」，請把你的 Google 帳號加入 OAuth 同意畫面的測試使用者。</p>
+<h4>問：Google 日曆裡看到重複的事件？</h4>
+<p>可能是同時使用了 .ics 匯出與 Google 同步。改用 Google 同步後，請在 Google 日曆刪除先前以 .ics 匯入的那個日曆，只保留「律師案件簿」日曆。</p>
 <h4>問：計時器忘記停止？</h4>
 <p>停止後開啟的工時表單中直接修改時數再儲存即可。</p>
 <h4>問：書狀下載的 Word 格式跑掉？</h4>
@@ -723,10 +861,12 @@ footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 12px
 
 <!-- 20 -->
 <section id="legal">
-<h2>20. 注意事項</h2>
+<h2>22. 注意事項</h2>
 <ul>
   <li>期限計算、範本內容與法條引用<strong>僅供參考</strong>，不構成法律意見；實際期間、管轄與格式要求，仍應依最新法令、法院公告與送達文書自行確認。</li>
   <li>國定假日請以行政院人事行政總處公告為準；颱風等臨時停班請自行加入假日表。</li>
+  <li>裁判費試算以民事訴訟法、非訟事件法及臺灣高等法院提高徵收標準為依據，實際以法院核定為準；書狀、律師函與契約範本僅供起草參考。</li>
+  <li>Google 日曆同步使用你自己的 Google 帳號與 OAuth 用戶端，期日資料會存放在你的 Google 日曆，請依事務所資訊安全政策評估使用。</li>
   <li>存證信函格式依郵局存證信函用紙設計，交寄前請確認郵局現行規定。</li>
   <li>公會證書卡紙之版面以臺北律師公會現行卡紙為準，卡紙改版時請重新校正。</li>
   <li>App 資料僅保存在本機，<strong>請自行定期備份</strong>；因裝置遺失、清除瀏覽器資料等造成的資料滅失無法復原。</li>
