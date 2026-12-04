@@ -25,6 +25,7 @@ jobs:
           cp -r index.html app.css app.js sw.js manifest.webmanifest .nojekyll icons _site/
           mkdir _site/data && cp data/lsa-data.js _site/data/
           cp -r dist _site/dist
+          mkdir -p _site/unfair-labor/data && cp unfair-labor/index.html _site/unfair-labor/ && cp unfair-labor/data/decisions.js unfair-labor/data/不當勞動行為裁決總表.xlsx _site/unfair-labor/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
