@@ -104,6 +104,44 @@ def classify_laws(text: str):
     }
 
 
+
+# ---------- 不當勞動行為態樣 ----------
+PATTERN_ORDER = [
+    "不利待遇（工會法§35 I①）",
+    "拒絕僱用（工會法§35 I②）",
+    "附條件僱用（工會法§35 I③）",
+    "爭議行為不利待遇（工會法§35 I④）",
+    "支配介入（工會法§35 I⑤）",
+    "工會法§35 I（未載明款次）",
+    "解僱等行為無效（工會法§35 II）",
+    "違反誠信協商（團協法§6）",
+    "其他",
+]
+KUAN = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4}
+
+
+def patterns(laws):
+    out = set()
+    for law in laws:
+        m = re.match(r"工會法第35條(.*)", law)
+        if m:
+            rest = m.group(1)
+            ks = [int(k) for k in re.findall(r"第([1-5])款", rest)]
+            for k in ks:
+                out.add(PATTERN_ORDER[KUAN[k]])
+            if "第2項" in rest:
+                out.add(PATTERN_ORDER[6])
+            if not ks and "第2項" not in rest:
+                out.add(PATTERN_ORDER[5])
+        elif law.startswith("團體協約法第6條"):
+            out.add(PATTERN_ORDER[7])
+        else:
+            out.add(PATTERN_ORDER[8])
+    # 同一件已有明確款次時，不再另列「未載明款次」
+    if out & set(PATTERN_ORDER[:5]):
+        out.discard(PATTERN_ORDER[5])
+    return [p for p in PATTERN_ORDER if p in out]
+
 # ---------- 訴訟 ----------
 def load_litigation():
     by_case = {}
@@ -145,6 +183,10 @@ def main():
     lit = load_litigation()
     overrides_path = OUT / "overrides.json"
     overrides = json.loads(overrides_path.read_text("utf-8")) if overrides_path.exists() else {}
+    tp = SRC / "topics.json"
+    topics = {k: v for k, v in json.loads(tp.read_text("utf-8")).items() if not k.startswith("_")} if tp.exists() else {}
+    pp = SRC / "pdf_patterns.json"
+    pdf_pat = json.loads(pp.read_text("utf-8")) if pp.exists() else {}
     pdf_dir = Path(os.environ.get("PDF_DIR", "/mnt/project-files/decisions/pdf"))
     pdfs = {p.stem for p in pdf_dir.glob("*.pdf")} if pdf_dir.is_dir() else set()
     out = []
@@ -177,6 +219,13 @@ def main():
                 key = x["官網案號"].replace("(", "").replace(")", "")
             rec["本地PDF"] = f"{key}.pdf" if key in pdfs else ""
             rec.update(overrides.get(no, {}))
+            rec["態樣"] = patterns(rec["判斷法條"])
+            rec["態樣來源"] = "判斷法條"
+            rec["專題"] = [{"專題": t, "說明": m[rec["官網案號"]]} for t, m in topics.items() if rec["官網案號"] in m]
+            extra = pdf_pat.get(rec["官網案號"])
+            if extra and PATTERN_ORDER[5] in rec["態樣"]:
+                rec["態樣"] = patterns(rec["判斷法條"] + ["工會法第35條第1項第%d款" % k for k in extra])
+                rec["態樣來源"] = "判斷法條＋裁決書內文"
             out.append(rec)
     out.sort(key=lambda r: case_key(r["裁決字號"]), reverse=True)
 
@@ -189,12 +238,12 @@ def main():
     with open(OUT / "decisions.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["裁決字號", "裁決日期", "裁決結果", "申請人", "相對人", "相對人簡稱", "主文",
-                    "程序依據（勞爭法）", "程序依據來源", "判斷法條", "救濟命令", "救濟命令類型",
+                    "程序依據（勞爭法）", "程序依據來源", "判斷法條", "不當勞動行為態樣", "專題", "救濟命令", "救濟命令類型",
                     "案件類型", "民事判決", "行政判決", "裁決書網址"])
         for r in out:
             w.writerow([r["裁決字號"], r["裁決日期"], r["裁決結果"], r["申請人"], j(r["相對人"]),
                         j(r["相對人簡稱"]), r["主文"], j(r["程序依據"]), r["程序依據來源"],
-                        j(r["判斷法條"]), r["救濟命令"], j(r["救濟命令類型"]), j(r["案件類型"]),
+                        j(r["判斷法條"]), j(r["態樣"]), j([t["專題"] + "：" + t["說明"] for t in r["專題"]]), r["救濟命令"], j(r["救濟命令類型"]), j(r["案件類型"]),
                         lj(r["民事判決"]), lj(r["行政判決"]), r["裁決書網址"]])
     write_xlsx(out)
     print(f"{len(out)} 件裁決；民事判決 {sum(len(r['民事判決']) for r in out)} 筆；"
@@ -213,13 +262,13 @@ def write_xlsx(out):
     ws = wb.active
     ws.title = "裁決總表"
     head = ["裁決字號", "裁決日期", "裁決結果", "申請人", "相對人", "相對人簡稱", "主文",
-            "程序依據（勞爭法）", "程序依據來源", "判斷法條", "救濟命令", "救濟命令類型",
+            "程序依據（勞爭法）", "程序依據來源", "判斷法條", "不當勞動行為態樣", "專題", "救濟命令", "救濟命令類型",
             "案件類型", "民事判決數", "行政判決數", "本地PDF", "裁決書網址"]
     ws.append(head)
     for r in out:
         ws.append([r["裁決字號"], r["裁決日期"], r["裁決結果"], r["申請人"], j(r["相對人"]),
                    j(r["相對人簡稱"]), r["主文"], j(r["程序依據"]), r["程序依據來源"],
-                   j(r["判斷法條"]), r["救濟命令"], j(r["救濟命令類型"]), j(r["案件類型"]),
+                   j(r["判斷法條"]), j(r["態樣"]), j([t["專題"] + "：" + t["說明"] for t in r["專題"]]), r["救濟命令"], j(r["救濟命令類型"]), j(r["案件類型"]),
                    len(r["民事判決"]), len(r["行政判決"]), r.get("本地PDF", ""), r["裁決書網址"]])
     ws2 = wb.create_sheet("相關判決")
     ws2.append(["裁決字號", "相對人簡稱", "類別", "法院", "判決字號", "判決日期", "案由", "連結"])
