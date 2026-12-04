@@ -173,6 +173,8 @@ def main():
                 "裁決書網址": x["裁決書下載網址（不自動下載）"],
             }
             key = "%s-%02d" % case_key(no)
+            if key == "0-00":  # 更審案號，例如 107-更(一)-01 → 107-更一-01
+                key = x["官網案號"].replace("(", "").replace(")", "")
             rec["本地PDF"] = f"{key}.pdf" if key in pdfs else ""
             rec.update(overrides.get(no, {}))
             out.append(rec)
