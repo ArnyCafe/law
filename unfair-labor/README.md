@@ -35,3 +35,4 @@
 - 勞動部裁決網站（uflb.mol.gov.tw）2026 年改版，查詢頁為 `/front/querydecision`，清單由 `POST /front/filterDecisionList`（DataTables 分頁）提供。每頁最多 100 筆，且 `start + length` 必須小於篩選後總筆數，否則回傳空白。
 - 官網會拒絕海外連線（雲端主機連線時 TLS 交握被重設），需從台灣的瀏覽器操作。
 - 2026-12-04 核對：官網列 470 筆、469 個不同案號，與本資料庫完全一致。
+- 裁決書 PDF 已下載 467 份，存於專案檔案 `decisions/pdf/`（不放進 repo）；110勞裁46、114勞裁1 官網連結失效（404），尚缺。
