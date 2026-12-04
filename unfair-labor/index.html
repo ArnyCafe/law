@@ -47,6 +47,8 @@ ul{margin:0;padding-left:1.2em}
 <select id="year"><option value="">全部年度</option></select>
 <select id="result"><option value="">全部結果</option><option>構成不當勞動行為</option><option>駁回</option><option>不受理</option></select>
 <select id="basis"><option value="">程序依據</option><option value="第39條">勞爭法第39條</option><option value="第51條">勞爭法第51條</option></select>
+<select id="sub"><option value="">實質分支</option><option value="第39條">第39條（§35 II 請求）</option><option value="第51條">第51條（§35 I／團協§6）</option><option value="both">兩者兼具</option></select>
+<select id="rev"><option value="">分支比對</option><option value="ok">三面向一致</option><option value="any">有待檢視</option></select>
 <select id="remedy"><option value="">救濟命令</option><option>有</option><option>無</option></select>
 <select id="topic"><option value="">專題</option></select>
 <select id="ptype"><option value="">不當勞動行為態樣</option></select>
@@ -71,6 +73,8 @@ PORDER.filter(t => pc[t]).forEach(t => $("ptype").insertAdjacentHTML("beforeend"
 const tc = countBy(r => (r.專題 || []).map(t => t.專題));
 Object.keys(tc).forEach(t => $("topic").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${tc[t]}）</option>`));
 const ic = countBy(r => r.雇主業別 || []);
+const rc = countBy(r => r.待檢視 || []);
+Object.keys(rc).sort((a,b) => rc[b] - rc[a]).forEach(t => $("rev").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${rc[t]}）</option>`));
 Object.keys(ic).sort((a,b) => ic[b] - ic[a]).forEach(t => $("ind").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${ic[t]}）</option>`));
 const cc = countBy(r => r.案件類型);
 Object.keys(cc).sort((a,b) => cc[b] - cc[a]).forEach(t => $("ctype").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${cc[t]}）</option>`));
@@ -87,6 +91,7 @@ function card(r){
 <div class="top"><span class="no">${esc(r.裁決字號)}</span><span class="date">${esc(r.裁決日期)}</span><span class="res ${cls}">${esc(r.裁決結果)}</span></div>
 <div class="parties">${esc(r.申請人)} <span class="note">對</span> ${esc(r.相對人簡稱.join("、"))}${(r.雇主業別 || []).length ? ` <span class="note">（${esc(r.雇主業別.join("、"))}）</span>` : ""}</div>
 <div class="chips">${r.程序依據.map(b=>`<span class="chip">勞爭法${esc(b)}${r.程序依據來源==="推定"?"（推定）":""}</span>`).join("")}
+${(r.待檢視 || []).length?`<span class="chip r">分支待檢視</span>`:""}
 ${r.救濟命令==="有"?`<span class="chip r">救濟命令</span>`:""}
 ${r.行政判決.length?`<span class="chip">行政判決 ${r.行政判決.length}</span>`:""}${r.民事判決.length?`<span class="chip">民事判決 ${r.民事判決.length}</span>`:""}
 ${(r.專題 || []).map(t=>`<span class="chip t">${esc(t.專題)}</span>`).join("")}${(r.態樣 || []).map(t=>`<span class="chip p">${esc(t)}</span>`).join("")}${r.案件類型.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
@@ -96,6 +101,8 @@ ${(r.專題 || []).map(t=>`<span class="chip t">${esc(t.專題)}</span>`).join("
 ${(r.專題 || []).map(t=>`<dt>${esc(t.專題)}</dt><dd>${esc(t.說明)}</dd>`).join("")}
 <dt>主文</dt><dd>${esc(r.主文)}</dd>
 <dt>程序依據</dt><dd>${esc(r.程序依據.map(b=>"勞資爭議處理法"+b).join("、") || "待查")}（${esc(r.程序依據來源)}）</dd>
+<dt>實質分支</dt><dd>${esc((r.實質分支 || []).map(b=>b==="第39條"?"第39條（工會法§35 II 請求）":"第51條（工會法§35 I／團協§6 I）").join("、") || "無法判定")}${(r.第39條依據 || []).map(e=>`<div class="note">依據：${esc(e)}</div>`).join("")}</dd>
+<dt>分支比對</dt><dd>${esc((r.待檢視 || []).join("；") || "裁決程序依據、實質分支、後續訴訟三者一致")}</dd>
 <dt>判斷法條</dt><dd>${esc(r.判斷法條.join("、") || "—")}</dd>
 <dt>態樣</dt><dd>${esc((r.態樣 || []).join("、") || "—")}${r.態樣來源 && r.態樣來源 !== "判斷法條" ? "（款次依裁決書內文補）" : ""}</dd>
 <dt>救濟命令</dt><dd>${esc(r.救濟命令)}${r.救濟命令類型.length?"：" + esc(r.救濟命令類型.join("、")):""}</dd>
@@ -107,6 +114,7 @@ ${(r.專題 || []).map(t=>`<dt>${esc(t.專題)}</dt><dd>${esc(t.說明)}</dd>`).
 function render(){
   const q = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const ind = $("ind").value, tp = $("topic").value, pt = $("ptype").value, ct = $("ctype").value;
+  const sb = $("sub").value, rv = $("rev").value;
   const y = $("year").value, res = $("result").value, b = $("basis").value, rm = $("remedy").value, lt = $("lit").value;
   const out = D.filter(r =>
     q.every(t => r._text.includes(t)) &&
@@ -114,6 +122,8 @@ function render(){
     (!res || r.裁決結果 === res) &&
     (!b || r.程序依據.includes(b)) &&
     (!rm || r.救濟命令 === rm) &&
+    (!sb || (sb === "both" ? (r.實質分支 || []).length === 2 : (r.實質分支 || []).includes(sb))) &&
+    (!rv || (rv === "ok" ? !(r.待檢視 || []).length : rv === "any" ? (r.待檢視 || []).length > 0 : (r.待檢視 || []).includes(rv))) &&
     (!ind || (r.雇主業別 || []).includes(ind)) &&
     (!tp || (r.專題 || []).some(t => t.專題 === tp)) &&
     (!pt || (r.態樣 || []).includes(pt)) &&
@@ -122,7 +132,7 @@ function render(){
   $("count").textContent = `共 ${out.length} 件（全部 ${D.length} 件）`;
   $("list").innerHTML = out.slice(0, 300).map(card).join("") + (out.length > 300 ? `<p class="note">僅顯示前 300 件，請再縮小條件。</p>` : "");
 }
-["q","year","result","basis","remedy","topic","ptype","ind","ctype","lit"].forEach(id => $(id).addEventListener("input", render));
+["q","year","result","basis","sub","rev","remedy","topic","ptype","ind","ctype","lit"].forEach(id => $(id).addEventListener("input", render));
 render();
 </script>
 </body>
