@@ -50,6 +50,7 @@ ul{margin:0;padding-left:1.2em}
 <select id="remedy"><option value="">救濟命令</option><option>有</option><option>無</option></select>
 <select id="topic"><option value="">專題</option></select>
 <select id="ptype"><option value="">不當勞動行為態樣</option></select>
+<select id="ind"><option value="">雇主業別</option></select>
 <select id="ctype"><option value="">官網案件類型</option></select>
 <select id="lit"><option value="">相關判決</option><option value="any">有判決</option><option value="民事">有民事判決</option><option value="行政">有行政判決</option></select>
 </div>
@@ -69,10 +70,12 @@ const pc = countBy(r => r.態樣 || []);
 PORDER.filter(t => pc[t]).forEach(t => $("ptype").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${pc[t]}）</option>`));
 const tc = countBy(r => (r.專題 || []).map(t => t.專題));
 Object.keys(tc).forEach(t => $("topic").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${tc[t]}）</option>`));
+const ic = countBy(r => r.雇主業別 || []);
+Object.keys(ic).sort((a,b) => ic[b] - ic[a]).forEach(t => $("ind").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${ic[t]}）</option>`));
 const cc = countBy(r => r.案件類型);
 Object.keys(cc).sort((a,b) => cc[b] - cc[a]).forEach(t => $("ctype").insertAdjacentHTML("beforeend", `<option value="${esc(t)}">${esc(t)}（${cc[t]}）</option>`));
 D.forEach(r => r._text = [r.裁決字號, r.官網案號, r.申請人, ...r.全部申請人, ...r.相對人, ...r.相對人簡稱, r.主文,
-  ...r.判斷法條, ...(r.態樣 || []), ...(r.專題 || []).flatMap(t => [t.專題, t.說明]), ...r.案件類型, ...r.救濟命令類型, ...r.民事判決.map(i=>i.字號), ...r.行政判決.map(i=>i.字號)].join(" ").toLowerCase());
+  ...r.判斷法條, ...(r.態樣 || []), ...(r.雇主業別 || []), ...(r.專題 || []).flatMap(t => [t.專題, t.說明]), ...r.案件類型, ...r.救濟命令類型, ...r.民事判決.map(i=>i.字號), ...r.行政判決.map(i=>i.字號)].join(" ").toLowerCase());
 
 function lits(lst){
   if(!lst.length) return "無";
@@ -82,7 +85,7 @@ function card(r){
   const cls = r.裁決結果.startsWith("構成") ? "y" : "n";
   return `<article class="case">
 <div class="top"><span class="no">${esc(r.裁決字號)}</span><span class="date">${esc(r.裁決日期)}</span><span class="res ${cls}">${esc(r.裁決結果)}</span></div>
-<div class="parties">${esc(r.申請人)} <span class="note">對</span> ${esc(r.相對人簡稱.join("、"))}</div>
+<div class="parties">${esc(r.申請人)} <span class="note">對</span> ${esc(r.相對人簡稱.join("、"))}${(r.雇主業別 || []).length ? ` <span class="note">（${esc(r.雇主業別.join("、"))}）</span>` : ""}</div>
 <div class="chips">${r.程序依據.map(b=>`<span class="chip">勞爭法${esc(b)}${r.程序依據來源==="推定"?"（推定）":""}</span>`).join("")}
 ${r.救濟命令==="有"?`<span class="chip r">救濟命令</span>`:""}
 ${r.行政判決.length?`<span class="chip">行政判決 ${r.行政判決.length}</span>`:""}${r.民事判決.length?`<span class="chip">民事判決 ${r.民事判決.length}</span>`:""}
@@ -103,7 +106,7 @@ ${(r.專題 || []).map(t=>`<dt>${esc(t.專題)}</dt><dd>${esc(t.說明)}</dd>`).
 }
 function render(){
   const q = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const tp = $("topic").value, pt = $("ptype").value, ct = $("ctype").value;
+  const ind = $("ind").value, tp = $("topic").value, pt = $("ptype").value, ct = $("ctype").value;
   const y = $("year").value, res = $("result").value, b = $("basis").value, rm = $("remedy").value, lt = $("lit").value;
   const out = D.filter(r =>
     q.every(t => r._text.includes(t)) &&
@@ -111,6 +114,7 @@ function render(){
     (!res || r.裁決結果 === res) &&
     (!b || r.程序依據.includes(b)) &&
     (!rm || r.救濟命令 === rm) &&
+    (!ind || (r.雇主業別 || []).includes(ind)) &&
     (!tp || (r.專題 || []).some(t => t.專題 === tp)) &&
     (!pt || (r.態樣 || []).includes(pt)) &&
     (!ct || r.案件類型.includes(ct)) &&
@@ -118,7 +122,7 @@ function render(){
   $("count").textContent = `共 ${out.length} 件（全部 ${D.length} 件）`;
   $("list").innerHTML = out.slice(0, 300).map(card).join("") + (out.length > 300 ? `<p class="note">僅顯示前 300 件，請再縮小條件。</p>` : "");
 }
-["q","year","result","basis","remedy","topic","ptype","ctype","lit"].forEach(id => $(id).addEventListener("input", render));
+["q","year","result","basis","remedy","topic","ptype","ind","ctype","lit"].forEach(id => $(id).addEventListener("input", render));
 render();
 </script>
 </body>
