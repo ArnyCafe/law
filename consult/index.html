@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>勞工法律諮詢紀錄</title>
-<meta name="description" content="勞工局法律服務：計時、錄音、逐字稿、AI 整理諮詢紀錄與每日服務總表">
+<meta name="description" content="勞工局法律服務：計時、錄音同意、錄音、逐字稿、AI 整理諮詢紀錄與每日服務總表">
 <meta name="theme-color" content="#1f3a5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -33,17 +33,33 @@
         <div class="live-label" id="liveLabel">目前沒有進行中的案件</div>
         <div class="timer" id="timer">00:00:00</div>
         <div class="rec-state" id="recState"></div>
+        <div class="day-lawyer">本日服務律師：<b id="dayLawyerName">（尚未選擇）</b>
+          <button class="btn sm ghost" id="btnChangeLawyer">更換</button></div>
       </div>
       <div class="live-btns">
         <button class="btn big primary" id="btnArrive">當事人進來<small>開始計時</small></button>
-        <button class="btn big rec" id="btnRecord" disabled>● 錄音</button>
+        <button class="btn big rec" id="btnRecord" disabled hidden>● 繼續錄音</button>
         <button class="btn big" id="btnPause" disabled>暫停</button>
         <button class="btn big stop" id="btnEnd" disabled>■ 結束<small>停止錄音並整理</small></button>
       </div>
     </div>
+
+    <!-- 錄音同意 -->
+    <div class="consent" id="consentBox" hidden>
+      <div class="consent-step" id="consentStep">步驟一：向當事人說明個資告知與錄音同意</div>
+      <div class="consent-text" id="consentText"></div>
+      <label class="check big-check"><input type="checkbox" id="chkExplained"> 已向當事人說明</label>
+      <div class="consent-btns">
+        <button class="btn big primary" id="btnPlayNotice" disabled>▶ 播放告知<small id="playHint">播完後請當事人口頭回答</small></button>
+        <button class="btn big ok" id="btnAgree" disabled>同意</button>
+        <button class="btn big danger" id="btnRefuse">不同意<small>改由律師手動記錄</small></button>
+      </div>
+      <div class="interim" id="consentInterim"></div>
+    </div>
+
     <div class="live-body" id="liveBody" hidden>
-      <div class="live-hint">即時語音辨識（可直接修改；辨識不到的部分也可手動補打）</div>
-      <textarea id="liveTranscript" rows="8" placeholder="按下「錄音」後，辨識文字會出現在這裡…"></textarea>
+      <div class="live-hint" id="liveHint">即時語音辨識（可直接修改；辨識不到的部分也可手動補打）</div>
+      <textarea id="liveTranscript" rows="8" placeholder="辨識文字會出現在這裡…"></textarea>
       <div class="interim" id="interim"></div>
     </div>
   </section>
@@ -72,15 +88,34 @@
   </section>
 </main>
 
+<!-- 本日服務律師 -->
+<dialog id="dlgLawyer">
+  <form method="dialog" class="dlg" id="formLawyer">
+    <h3>本日服務律師</h3>
+    <label>從律師名單選擇
+      <select id="pickLawyer"></select>
+    </label>
+    <label>名單裡沒有，直接輸入姓名
+      <input id="newLawyer" placeholder="律師姓名">
+    </label>
+    <label class="check"><input type="checkbox" id="addToRoster" checked> 同時加入律師名單</label>
+    <div class="dlg-btns">
+      <span class="spacer"></span>
+      <button class="btn" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" value="ok" id="btnLawyerOk">確定</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- 設定 -->
 <dialog id="dlgSettings">
   <form method="dialog" class="dlg">
     <h3>設定</h3>
-    <label>服務單位／地點<input id="setVenue" placeholder="例：○○市政府勞工局 勞工法律諮詢"></label>
-    <label>服務律師<input id="setLawyer" placeholder="律師姓名"></label>
-    <label>Claude API 金鑰
-      <input id="setKey" type="password" autocomplete="off" placeholder="sk-ant-…">
-      <span class="help">只存在這台裝置的瀏覽器中。整理逐字稿時，逐字稿會傳送到 Anthropic API；請先確認符合貴單位的個人資料保護規定。</span>
+    <label>服務單位／地點<input id="setVenue" placeholder="例：新北市政府勞工局 勞工法律諮詢"></label>
+
+    <label>整理用的模型
+      <select id="setModel"></select>
+      <span class="help" id="modelHelp"></span>
     </label>
     <label>整理深度
       <select id="setEffort">
@@ -97,8 +132,48 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" id="setAudio"> 服務結束匯出時一併附上錄音檔</label>
+
+    <fieldset>
+      <legend>律師名單</legend>
+      <ul class="roster" id="roster"></ul>
+      <div class="row"><input id="rosterNew" placeholder="新增律師姓名"><button class="btn sm" type="button" id="btnRosterAdd">新增</button></div>
+    </fieldset>
+
+    <fieldset id="adminBox">
+      <legend>勞工局管理設定 <span class="lock-state" id="lockState"></span></legend>
+      <div class="row" id="lockRow">
+        <input id="adminPw" type="password" autocomplete="off" placeholder="管理密碼">
+        <button class="btn sm" type="button" id="btnUnlock">解鎖</button>
+      </div>
+      <div id="adminFields">
+        <label>Claude API 金鑰
+          <input id="setKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+          <span class="help">只存在這台裝置。整理逐字稿時，逐字稿會傳送到 Anthropic API。</span>
+        </label>
+        <label>個資告知與錄音同意文字
+          <textarea id="setNoticeText" rows="9"></textarea>
+        </label>
+        <label>告知播放方式
+          <select id="setNoticeMode">
+            <option value="tts">瀏覽器朗讀告知文字</option>
+            <option value="file">播放勞工局預錄音檔</option>
+          </select>
+        </label>
+        <div class="row" id="noticeFileRow">
+          <input type="file" id="noticeFile" accept="audio/*">
+          <span class="help" id="noticeFileName"></span>
+          <button class="btn sm" type="button" id="btnNoticeTest">試聽</button>
+        </div>
+        <label>設定／變更管理密碼
+          <input id="newAdminPw" type="password" autocomplete="new-password" placeholder="留空表示不變更">
+          <span class="help">設定後，金鑰與告知內容需輸入密碼才能查看或修改。</span>
+        </label>
+        <button class="btn sm" type="button" id="btnLock">鎖定</button>
+      </div>
+    </fieldset>
+
     <div class="dlg-btns">
-      <button class="btn danger" value="wipe" id="btnWipe" type="button">刪除此日全部資料</button>
+      <button class="btn danger" id="btnWipe" type="button">刪除此日全部資料</button>
       <span class="spacer"></span>
       <button class="btn" value="cancel">取消</button>
       <button class="btn primary" value="ok" id="btnSaveSettings">儲存</button>
