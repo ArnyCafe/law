@@ -26,6 +26,7 @@ jobs:
           mkdir _site/data && cp data/lsa-data.js _site/data/
           cp -r dist _site/dist
           mkdir -p _site/unfair-labor/data && cp unfair-labor/index.html _site/unfair-labor/ && cp unfair-labor/data/decisions.js unfair-labor/data/不當勞動行為裁決總表.xlsx _site/unfair-labor/data/
+          mkdir -p _site/consult/vendor && cp consult/index.html consult/app.css consult/app.js _site/consult/ && cp consult/vendor/vendor.js _site/consult/vendor/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
