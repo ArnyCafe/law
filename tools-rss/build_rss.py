@@ -7,13 +7,15 @@ TW = timezone(timedelta(hours=8))
 base, out = sys.argv[1], sys.argv[2]
 maxn = int(sys.argv[3]) if len(sys.argv) > 3 else 200
 entries = []
+best = {}
 for f in sorted(glob.glob(os.path.join(base, '20*', 'items.json')), reverse=True):
     d = json.load(open(f, encoding='utf-8'))
     ed = datetime.strptime(d['edition'], '%Y-%m-%d').replace(hour=8, tzinfo=TW)
-    seen = set()
     for it in d['items']:
-        if it['url'] in seen: continue
-        seen.add(it['url'])
+        score = sum(1 for k in ('facts','reason','special','parties','result') if it.get(k))
+        if it['url'] in best and best[it['url']] >= score: continue
+        if it['url'] in best: entries[:] = [e for e in entries if e['guid'] != it['url']]
+        best[it['url']] = score
         parts = [f"【{it['cat']}】{it['case']}（裁判日 {it['date']}）"]
         for k, lab in (("parties","當事人"),("facts","事實"),("result","結果"),("reason","理由"),("special","特別見解")):
             if it.get(k): parts.append(f"{lab}：{it[k]}")
