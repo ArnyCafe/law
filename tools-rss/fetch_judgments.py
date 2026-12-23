@@ -2,7 +2,7 @@
 and save basic entries for the RSS feed.
 Env: JUDICIAL_API_USER, JUDICIAL_API_PASSWORD. Usage: python3 -I fetch_judgments.py <data_dir>
 The API only answers 00:00-06:00 Taiwan time; JList returns changes from 7 days before the call."""
-import json, os, re, sys, urllib.request, urllib.parse
+import json, os, re, sys, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timezone, timedelta
 
 API = "https://data.judicial.gov.tw/jdg/api/"
@@ -56,6 +56,8 @@ def main():
         print("Auth failed:", auth.get("error", "no token")); return 1
     lists = post("JList", {"token": token})
     jids = [j for day in lists for j in day.get("list", []) if j.split(",")[0] in PREFIXES]
+    if not isinstance(lists, list):
+        print("JList unexpected response:", str(lists)[:200]); return 1
     print("JList days:", [d.get("date") for d in lists], "matching ids:", len(jids))
     items, raw = [], []
     for jid in jids:
@@ -76,4 +78,9 @@ def main():
     return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except urllib.error.HTTPError as e:
+        print("API HTTP error:", e.code, e.reason); sys.exit(1)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        print("Cannot reach the API (network/geo block or outside 00:00-06:00 Taiwan time):", e); sys.exit(1)
