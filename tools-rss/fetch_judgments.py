@@ -4,6 +4,9 @@ Env: JUDICIAL_API_USER, JUDICIAL_API_PASSWORD. Usage: python3 -I fetch_judgments
 The API only answers 00:00-06:00 Taiwan time; JList returns changes from 7 days before the call."""
 import json, os, re, sys, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timezone, timedelta
+import glob
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import parties_short, arts
 
 API = "https://data.judicial.gov.tw/jdg/api/"
 TW = timezone(timedelta(hours=8))
@@ -40,7 +43,15 @@ def parse(doc):
     names = "|".join(LAW_NAMES)
     laws = sorted(set(re.findall(r"((?:%s)第\d+條(?:之\d+)?(?:第\d+項)?(?:第\d+款)?)" % names, re.sub(r"\s+", "", flat))))[:15]
     d = f"{date[:4]}-{date[4:6]}-{date[6:]}"
-    return {"cat": PREFIXES[court], "case": case, "date": d,
+    compact = re.sub(r"\s+", "", flat)
+    k = max(compact.rfind("本院之判斷"), compact.rfind("本院廢棄發回"), compact.rfind("本院按"), compact.rfind("本院查"), compact.rfind("本院經核"))
+    body = compact[k:] if k > 0 else compact[len(compact)//2:]
+    m2 = re.search(r"按([^。]{20,}。)", body)
+    gist = ("【自動摘錄，待改寫】" + m2.group(1)[:140]) if m2 else ""
+    orig = re.search(r"對於中華民國\d+年\d+月\d+日(\S+?法院(?:\S{2}分院)?)", compact)
+    brief = f"{doc.get('JTITLE','')}事件" + (f"，不服{orig.group(1)}判決" if orig else "") + "。"
+    return {"cat": PREFIXES[court], "court": "最高行政法院" if court == "TPAA" else "最高法院",
+            "case": case, "date": d, "short_parties": parties_short(text), "brief": brief, "gist": gist,
             "url": "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id=" + urllib.parse.quote(jid, safe=""),
             "title": doc.get("JTITLE", ""), "parties": parties, "facts": "", "result": main,
             "reason": basis, "laws": laws, "special": "", "auto": True, "jid": jid}
@@ -55,7 +66,11 @@ def main():
     if not token:
         print("Auth failed:", auth.get("error", "no token")); return 1
     lists = post("JList", {"token": token})
-    jids = [j for day in lists for j in day.get("list", []) if j.split(",")[0] in PREFIXES]
+    known = set()
+    for f in glob.glob(os.path.join(out_dir, "20*", "items.json")):
+        for it in json.load(open(f, encoding="utf-8"))["items"]:
+            known.add(urllib.parse.unquote(it["url"]).split("id=")[-1])
+    jids = [j for day in lists for j in day.get("list", []) if j.split(",")[0] in PREFIXES and j not in known]
     if not isinstance(lists, list):
         print("JList unexpected response:", str(lists)[:200]); return 1
     print("JList days:", [d.get("date") for d in lists], "matching ids:", len(jids))
@@ -71,9 +86,17 @@ def main():
     day_dir = os.path.join(out_dir, today); os.makedirs(day_dir, exist_ok=True)
     edition = {"edition": today, "title": f"零時最高院 判決見解新聞 自動擷取（{today}）",
                "note": "司法院開放資料 JList 7日前異動清單；摘要待補。", "items": items, "news": []}
-    json.dump(edition, open(os.path.join(day_dir, "items.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    os.makedirs("fulltext", exist_ok=True)
-    json.dump(raw, open(os.path.join("fulltext", today + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
+    path = os.path.join(day_dir, "items.json")
+    if os.path.exists(path):  # same-day rerun: keep earlier items (and any hand-written gists)
+        old = json.load(open(path, encoding="utf-8"))
+        have = {i["url"] for i in old["items"]}
+        old["items"] += [i for i in items if i["url"] not in have]
+        edition = old
+    json.dump(edition, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    ft_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "fulltext"); os.makedirs(ft_dir, exist_ok=True)
+    keep = [{"JID": r["JID"], "JTITLE": r.get("JTITLE"), "TEXT": (r.get("JFULLX") or {}).get("JFULLCONTENT", "")} for r in raw
+            if any(i["jid"] == r["JID"] for i in items)]
+    json.dump(keep, open(os.path.join(ft_dir, today + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print("judgments saved:", len(items))
     return 0
 
